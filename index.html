@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050b16">
+<title>DevSense — The.J Studios</title>
+<style>
+:root{
+ --bg:#040914;--bg2:#071224;--panel:rgba(10,21,40,.88);--panel-solid:#0b162a;
+ --panel2:rgba(16,32,58,.84);--surface:rgba(6,15,31,.76);
+ --text:#edf8ff;--muted:#97aec8;--cyan:#36e7f2;--blue:#58a6ff;--purple:#9e7bff;
+ --emerald:#3de6a6;--danger:#ff7c8d;--line:rgba(66,216,242,.22);--line-strong:rgba(66,216,242,.48);
+ --shadow:0 20px 55px rgba(0,0,0,.48);--code-bg:#040914;--code-head:#0b172c;
+ --bubble-user:linear-gradient(135deg,rgba(26,168,218,.22),rgba(120,86,238,.26));
+ --bubble-ai:rgba(13,30,54,.82);--sidebar-bg:rgba(6,13,26,.94);
+}
+body.light{
+ --bg:#edf4fc;--bg2:#e3eefb;--panel:rgba(255,255,255,.94);--panel-solid:#ffffff;
+ --panel2:rgba(235,243,252,.94);--surface:rgba(245,249,255,.95);
+ --text:#102138;--muted:#526982;--cyan:#0a8fae;--blue:#2870d8;--purple:#6c4ce0;
+ --emerald:#0c9b67;--danger:#c93b4f;--line:rgba(17,125,160,.22);--line-strong:rgba(17,125,160,.45);
+ --shadow:0 16px 42px rgba(20,55,95,.12);--code-bg:#0d1728;--code-head:#15233b;
+ --bubble-user:linear-gradient(135deg,rgba(35,175,215,.16),rgba(110,85,225,.16));
+ --bubble-ai:rgba(255,255,255,.97);--sidebar-bg:rgba(246,250,255,.98);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+ margin:0;min-height:100vh;color:var(--text);
+ font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+ background:
+  radial-gradient(ellipse at 50% 24%,rgba(30,195,235,.15),transparent 46%),
+  radial-gradient(ellipse at 84% 20%,rgba(90,166,255,.11),transparent 42%),
+  radial-gradient(ellipse at 72% 88%,rgba(148,105,255,.15),transparent 46%),
+  linear-gradient(180deg,var(--bg),var(--bg2));
+ overflow-x:hidden;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;transition:transform .14s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+button:active:not(:disabled){transform:scale(.98)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+
+/* ============== ANIMATED CIRCUIT + CODE BACKGROUND ============== */
+.tech-background{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.tech-grid{
+ position:absolute;inset:0;
+ background-image:
+  linear-gradient(to right,rgba(54,231,242,.04) 1px,transparent 1px),
+  linear-gradient(to bottom,rgba(54,231,242,.04) 1px,transparent 1px);
+ background-size:54px 54px;
+ mask-image:radial-gradient(circle at 50% 42%,#000 32%,transparent 92%);
+}
+body.light .tech-grid{
+ background-image:
+  linear-gradient(to right,rgba(15,120,160,.05) 1px,transparent 1px),
+  linear-gradient(to bottom,rgba(15,120,160,.05) 1px,transparent 1px);
+}
+.tech-code{
+ position:absolute;inset:0;padding:34px clamp(16px,4vw,54px);
+ display:flex;justify-content:space-between;align-items:stretch;gap:30px;
+ color:#48ddf2;opacity:.09;font:11.5px/1.85 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ white-space:pre-wrap;user-select:none;
+}
+.tech-code .col-right{align-self:flex-end;text-align:left;padding-bottom:80px}
+body.light .tech-code{color:#0f6c8e;opacity:.06}
+.circuit-svg{position:absolute;inset:0;width:100%;height:100%;opacity:.72}
+body.light .circuit-svg{opacity:.42}
+.circuit-svg .trace{fill:none;stroke:url(#cGradA);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;opacity:.42}
+.circuit-svg .trace-b{fill:none;stroke:url(#cGradB);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;opacity:.38}
+.circuit-svg .trace-thin{fill:none;stroke:#38e5ef;stroke-width:.75;opacity:.18}
+.circuit-svg .pulse{
+ fill:none;stroke:#80f6ff;stroke-width:2.1;stroke-linecap:round;
+ stroke-dasharray:18 200;opacity:.88;filter:drop-shadow(0 0 6px #38e5ef);
+}
+.circuit-svg .pulse-purple{
+ fill:none;stroke:#b79bff;stroke-width:2.1;stroke-linecap:round;
+ stroke-dasharray:16 220;opacity:.84;filter:drop-shadow(0 0 6px #9d7aff);
+}
+.circuit-svg .node{fill:#5df2ff;filter:drop-shadow(0 0 6px #38e5ef)}
+.circuit-svg .node-purple{fill:#b094ff;filter:drop-shadow(0 0 6px #9d7aff)}
+.circuit-svg .chip-pad{fill:rgba(10,26,50,.68);stroke:rgba(68,215,240,.42);stroke-width:1}
+body.light .circuit-svg .chip-pad{fill:rgba(255,255,255,.55)}
+.circuit-glow{position:absolute;width:320px;height:320px;border-radius:50%;filter:blur(110px);opacity:.17}
+.glow-a{background:#18d4ee;top:-50px;left:-90px}
+.glow-b{background:#7d58ff;right:-90px;bottom:-50px}
+.glow-c{background:#3488ff;top:36%;left:50%;transform:translateX(-50%);width:280px;height:280px;opacity:.11}
+@media(prefers-reduced-motion:no-preference){
+ .circuit-svg .pulse{animation:traceFlow 8.5s linear infinite}
+ .circuit-svg .pulse-purple{animation:traceFlow 11.5s linear infinite reverse}
+ .orbit-ring-spin{animation:slowSpin 36s linear infinite;transform-origin:160px 160px}
+}
+@keyframes traceFlow{to{stroke-dashoffset:-436}}
+@keyframes slowSpin{to{transform:rotate(360deg)}}
+
+/* ============== SCREENS & WELCOME ============== */
+.screen{position:relative;z-index:1;min-height:100vh}
+.welcome-screen,.profile-screen{display:flex;justify-content:center;align-items:center;padding:24px 16px}
+.center-card{width:min(100%,620px);text-align:center;position:relative;z-index:2}
+.atom-wrap{
+ width:min(62vw,250px);height:min(62vw,250px);margin:0 auto 6px;
+ filter:drop-shadow(0 0 28px rgba(46,216,245,.34));
+}
+.atom-wrap svg{width:100%;height:100%;overflow:visible}
+.orbit{fill:none;stroke:url(#atomGradient);stroke-width:2.8;opacity:.92}
+.orbit-glow{fill:none;stroke:url(#atomGradient);stroke-width:6.5;opacity:.18}
+.orbit-dash{fill:none;stroke:#5ae8f7;stroke-width:1.3;stroke-dasharray:6 8;opacity:.38}
+.atom-core-halo{fill:url(#coreHalo);opacity:.55}
+.atom-center{fill:#061325;stroke:url(#atomGradient);stroke-width:2.4}
+.ds-glyph{
+ font-size:66px;font-weight:950;fill:url(#atomGradient);
+ filter:drop-shadow(0 0 10px rgba(58,232,248,.65));letter-spacing:-5px;
+}
+.atom-node{fill:url(#sphereGrad);filter:drop-shadow(0 0 8px #4ce8ff)}
+.brand-label{
+ display:inline-flex;align-items:center;gap:7px;padding:7px 15px;margin-bottom:8px;
+ border:1px solid var(--line);border-radius:999px;
+ background:var(--panel);backdrop-filter:blur(12px);
+ color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:.7px;
+}
+h1{
+ margin:6px 0 10px;font-size:clamp(46px,10vw,70px);line-height:1;letter-spacing:-2.5px;font-weight:950;
+ background:linear-gradient(100deg,#39e8ef,#5aa8ff 52%,#a47aff);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.tagline{
+ display:inline-flex;align-items:center;gap:8px;padding:8px 16px;
+ border:1px solid var(--line-strong);border-radius:999px;
+ color:var(--text);background:var(--panel2);backdrop-filter:blur(10px);
+ font-weight:800;font-size:12px;letter-spacing:.6px;
+}
+.tagline .chip-ico{color:var(--cyan);font-size:14px}
+.hero-lead{margin:18px auto 8px;font-size:clamp(19px,3vw,23px);font-weight:800;line-height:1.35;max-width:460px}
+.description{max-width:490px;margin:0 auto 24px;color:var(--muted);line-height:1.65;font-size:14.5px}
+.action-list{display:grid;gap:12px;width:min(100%,370px);margin:auto}
+.btn{
+ padding:13px 18px;border-radius:14px;border:1px solid var(--line);
+ color:var(--text);background:var(--panel);backdrop-filter:blur(10px);
+ font-weight:750;box-shadow:0 8px 22px rgba(0,0,0,.14);
+}
+.btn:hover:not(:disabled){border-color:var(--line-strong);transform:translateY(-1px)}
+.btn.primary{
+ color:#041222;border:0;font-weight:850;
+ background:linear-gradient(95deg,#2ce8f0,#4fb0ff 60%,#8b7cff);
+ box-shadow:0 0 28px rgba(46,216,245,.36);
+}
+.link-btn{
+ background:none;border:0;color:var(--blue);font-weight:700;padding:8px 12px;font-size:14.5px;
+}
+.link-btn:hover{color:var(--cyan);text-decoration:underline}
+.btn.danger,.danger{border-color:rgba(215,75,95,.55);color:var(--danger)}
+.powered{margin-top:20px;color:var(--muted);font-size:12px}
+
+.profile-card{
+ width:min(100%,480px);padding:28px;border:1px solid var(--line);
+ border-radius:24px;background:var(--panel);backdrop-filter:blur(18px);box-shadow:var(--shadow);
+}
+.profile-icon{font-size:32px}.profile-card h2{margin:8px 0}.sub{color:var(--muted);line-height:1.6}
+.field{display:grid;gap:7px;text-align:left;margin:15px 0}.field label{font-size:13px;color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea,.control{
+ width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:12px;
+ background:var(--panel2);color:var(--text);outline:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus,.control:focus{border-color:var(--cyan)}
+.profile-actions{display:grid;gap:10px;margin-top:20px}.profile-note{font-size:12px;color:var(--muted);margin-top:16px}
+
+/* ============== TOPBAR & WORKSPACE ============== */
+#workspaceScreen{padding-bottom:24px}
+.topbar{
+ position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:10px max(14px,calc((100vw - 1220px)/2));
+ background:rgba(5,12,24,.84);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);
+}
+body.light .topbar{background:rgba(240,247,255,.9)}
+.brand-home{display:flex;align-items:center;gap:10px;text-align:left;border:0;background:none;color:var(--text);padding:4px 6px;border-radius:12px}
+.mini-atom{
+ display:grid;place-items:center;width:38px;height:38px;border-radius:12px;font-weight:950;color:#fff;
+ background:linear-gradient(135deg,#25dfec,#3b78f0 60%,#8b5cf6);
+ box-shadow:0 0 18px rgba(45,210,255,.32);
+}
+.brand-name{font-size:16.5px;font-weight:900;letter-spacing:-.3px}.brand-caption{font-size:11px;color:var(--muted)}
+.header-actions{display:flex;align-items:center;gap:8px}
+.profile-chip{
+ display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
+ border:1px solid var(--line);background:var(--panel2);font-size:12.5px;color:var(--text);font-weight:650;
+}
+.profile-dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 8px var(--emerald)}
+.icon-btn{
+ width:38px;height:38px;border:1px solid var(--line);border-radius:11px;
+ background:var(--panel);color:var(--text);display:grid;place-items:center;font-size:16px;
+}
+.icon-btn:hover{border-color:var(--line-strong)}
+
+.workspace{width:min(100%,1180px);margin:auto;padding:18px 14px}
+.workspace-intro{padding:8px 4px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.workspace-intro h2{margin:0 0 6px;font-size:clamp(22px,3vw,28px);letter-spacing:-.4px}
+.workspace-intro p{margin:0;color:var(--muted);line-height:1.6;max-width:650px}
+.api-pill{
+ display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;
+ border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:700;color:var(--text);
+}
+.api-pill .dot{width:8px;height:8px;border-radius:50%;background:#f59e0b}
+.api-pill.ready .dot{background:var(--emerald);box-shadow:0 0 8px var(--emerald)}
+
+.nav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.nav-card{
+ position:relative;overflow:hidden;min-height:122px;padding:16px;text-align:left;
+ border:1px solid var(--line);border-radius:18px;color:var(--text);
+ background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 10px 26px rgba(0,0,0,.14);
+}
+.nav-card:hover{border-color:var(--line-strong);transform:translateY(-2px)}
+.nav-card.active{
+ border-color:var(--cyan);
+ box-shadow:0 0 22px rgba(38,207,230,.16);
+ background:linear-gradient(135deg,rgba(20,96,126,.28),rgba(80,62,155,.24));
+}
+body.light .nav-card.active{background:linear-gradient(135deg,rgba(45,195,230,.16),rgba(120,95,230,.14))}
+.nav-icon{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:11px;background:rgba(54,229,239,.12);color:var(--cyan);font-size:18px;margin-bottom:10px}
+.nav-card strong{display:block;font-size:15px}.nav-card small{display:block;color:var(--muted);margin-top:4px;line-height:1.4}
+
+.workspace.page-mode .workspace-intro,.workspace.page-mode .nav-grid{display:none}
+.workspace.dashboard-mode .content-panel{display:none}
+.workspace.page-mode{padding-top:12px}
+.workspace.page-mode .content-panel{display:block;padding:clamp(14px,2.4vw,24px)}
+.workspace.page-mode.chat-mode .content-panel{padding:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+
+.content-panel{
+ position:relative;border:1px solid var(--line);border-radius:22px;padding:18px;
+ background:var(--panel);backdrop-filter:blur(16px);box-shadow:var(--shadow);min-height:270px;
+}
+.content-panel h3{margin:2px 0 8px;font-size:21px}.content-panel p{color:var(--muted);line-height:1.6}
+.footer-note{text-align:center;color:var(--muted);font-size:11.5px;padding:18px 4px 6px}
+
+.small-btn{
+ padding:7px 11px;border:1px solid var(--line);border-radius:10px;
+ color:var(--text);background:var(--panel2);font-size:12px;font-weight:650;
+}
+.small-btn:hover:not(:disabled){border-color:var(--line-strong)}
+.l2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:15px}
+.l2-card{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:15px}
+.l2-card strong{display:block;margin-bottom:6px}.l2-card small{color:var(--muted);line-height:1.5}
+.form-grid{display:grid;gap:10px;margin:14px 0}
+.form-grid input,.form-grid textarea,.form-grid select,.search-input{
+ width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:11px;
+ background:var(--panel2);color:var(--text);font:inherit;outline:none;
+}
+.form-grid input:focus,.form-grid textarea:focus,.search-input:focus{border-color:var(--cyan)}
+.form-grid textarea{min-height:92px;resize:vertical}
+.item{padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel2);overflow-wrap:anywhere}
+.item p{margin:7px 0}.muted{font-size:12px;color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(40,205,225,.14);color:var(--cyan);font-size:11px;font-weight:700}
+.empty{padding:26px 14px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:14px;margin:10px 0}
+.progress-track{height:10px;border-radius:20px;background:var(--bg2);overflow:hidden;margin:10px 0;border:1px solid var(--line)}
+.progress-track span{display:block;height:100%;background:linear-gradient(90deg,#25dce7,#668bff,#a17aff);transition:width .3s ease}
+
+/* ============== GEMINI-STYLE AI CHAT WORKSPACE ============== */
+.gemini-shell{
+ position:relative;display:flex;height:calc(100dvh - 106px);min-height:520px;max-height:860px;
+ border:1px solid var(--line);border-radius:22px;overflow:hidden;
+ background:var(--panel);backdrop-filter:blur(18px);box-shadow:var(--shadow);
+}
+.chat-sidebar{
+ width:280px;flex-shrink:0;display:flex;flex-direction:column;
+ background:var(--sidebar-bg);border-right:1px solid var(--line);
+ transition:margin-left .24s ease,transform .24s ease;z-index:6;
+}
+.gemini-shell.sidebar-collapsed .chat-sidebar{margin-left:-280px}
+.sidebar-top{padding:14px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.new-chat-btn{
+ display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+ padding:11px 14px;border-radius:999px;border:1px solid var(--line-strong);
+ background:linear-gradient(120deg,rgba(44,227,238,.16),rgba(130,96,255,.18));
+ color:var(--text);font-weight:750;font-size:13.5px;
+}
+.new-chat-btn:hover{box-shadow:0 0 18px rgba(54,229,239,.2)}
+.sidebar-search{
+ width:100%;padding:8px 11px;border-radius:10px;border:1px solid var(--line);
+ background:var(--panel2);color:var(--text);font-size:12.5px;outline:none;
+}
+.sidebar-search:focus{border-color:var(--cyan)}
+.thread-list{flex:1;overflow-y:auto;padding:10px 8px;display:flex;flex-direction:column;gap:4px}
+.thread-group{font-size:10.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}
+.thread-row{
+ display:flex;align-items:center;gap:6px;padding:8px 9px;border-radius:12px;
+ border:1px solid transparent;cursor:pointer;transition:background .15s ease,border-color .15s ease;
+}
+.thread-row:hover{background:rgba(54,229,239,.08)}
+.thread-row.active{background:linear-gradient(120deg,rgba(40,210,235,.16),rgba(120,90,245,.15));border-color:var(--line)}
+.thread-title-btn{
+ flex:1;min-width:0;text-align:left;border:0;background:none;color:var(--text);padding:0;
+ font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.thread-tools{display:flex;gap:2px;opacity:.68;flex-shrink:0}
+.thread-row:hover .thread-tools,.thread-row.active .thread-tools{opacity:1}
+.tiny-icon{
+ width:25px;height:25px;border:0;border-radius:7px;background:transparent;color:var(--muted);
+ display:grid;place-items:center;font-size:12px;
+}
+.tiny-icon:hover{background:rgba(255,255,255,.1);color:var(--text)}
+body.light .tiny-icon:hover{background:rgba(0,0,0,.07)}
+.sidebar-foot{padding:11px 13px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.sidebar-backdrop{display:none}
+
+.chat-main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:var(--surface)}
+.chat-topbar{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+ padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);
+}
+.chat-topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+.chat-title-block{min-width:0}
+.chat-title-block strong{display:flex;align-items:center;gap:7px;font-size:14.5px;flex-wrap:wrap}
+.chat-title-block small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw}
+.chat-topbar-right{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.model-mini-select{
+ padding:6px 10px;border-radius:999px;border:1px solid var(--line);
+ background:var(--panel2);color:var(--text);font-size:11.5px;font-weight:700;outline:none;max-width:170px;
+}
+.mode-pill{
+ display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+ border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:11.5px;font-weight:700;
+}
+.mode-pill.on{border-color:var(--cyan);color:var(--cyan);background:rgba(54,229,239,.1)}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#f59e0b}
+.status-dot.online{background:var(--emerald);box-shadow:0 0 8px var(--emerald)}
+
+.chat-stream{
+ flex:1;overflow-y:auto;padding:20px clamp(12px,3vw,34px);display:flex;flex-direction:column;gap:16px;
+ scroll-behavior:smooth;
+}
+.chat-hero{margin:auto;max-width:660px;width:100%;text-align:center;padding:18px 8px}
+.hero-sparkle{
+ display:inline-grid;place-items:center;width:54px;height:54px;border-radius:18px;margin-bottom:12px;
+ font-size:26px;color:#051324;
+ background:linear-gradient(135deg,#34e8f2,#5b9bff 58%,#a57bff);
+ box-shadow:0 0 28px rgba(54,229,239,.28);
+}
+.chat-hero h3{
+ margin:0 0 8px;font-size:clamp(22px,3.2vw,30px);letter-spacing:-.5px;
+ background:linear-gradient(95deg,var(--text),var(--cyan) 65%,var(--purple));
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.chat-hero p{margin:0 auto 20px;max-width:520px;color:var(--muted);font-size:14px;line-height:1.6}
+.suggestion-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;text-align:left}
+.suggestion-card{
+ padding:13px 14px;border-radius:15px;border:1px solid var(--line);
+ background:var(--panel);color:var(--text);display:grid;gap:5px;
+}
+.suggestion-card:hover{border-color:var(--cyan);transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.15)}
+.suggestion-card strong{font-size:13px;color:var(--cyan)}
+.suggestion-card span{font-size:12px;color:var(--muted);line-height:1.45}
+
+.msg-row{display:flex;gap:11px;max-width:860px;width:100%;margin:0 auto}
+.msg-row.user{justify-content:flex-end}
+.msg-avatar{
+ width:32px;height:32px;border-radius:10px;flex-shrink:0;display:grid;place-items:center;
+ font-size:14px;font-weight:900;margin-top:2px;
+}
+.msg-avatar.ai{
+ color:#041322;background:linear-gradient(135deg,#33e6f0,#5e9bff 58%,#a376ff);
+ box-shadow:0 0 14px rgba(54,229,239,.25);
+}
+.bubble{
+ max-width:min(88%,720px);padding:13px 16px;border:1px solid var(--line);
+ border-radius:18px;line-height:1.65;font-size:14.5px;overflow-wrap:anywhere;
+}
+.msg-row.user .bubble{background:var(--bubble-user);border-color:rgba(110,130,255,.38);border-bottom-right-radius:5px}
+.msg-row.assistant .bubble{background:var(--bubble-ai);border-bottom-left-radius:5px;flex:1;max-width:100%}
+.bubble-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:11px;color:var(--muted)}
+.bubble-role{font-weight:850;letter-spacing:.7px;color:var(--cyan);text-transform:uppercase}
+.bubble-body{white-space:normal}
+.bubble-body p{margin:0 0 9px;color:var(--text)}
+.bubble-body p:last-child{margin-bottom:0}
+.bubble-body h1,.bubble-body h2,.bubble-body h3,.bubble-body h4{margin:12px 0 6px;color:var(--text);line-height:1.3}
+.bubble-body h1{font-size:18px}.bubble-body h2{font-size:16.5px}.bubble-body h3{font-size:15px}
+.bubble-body ul,.bubble-body ol{margin:6px 0 10px;padding-left:20px}
+.bubble-body li{margin:4px 0}
+.bubble-body blockquote{
+ margin:8px 0;padding:8px 12px;border-left:3px solid var(--cyan);
+ background:rgba(54,229,239,.07);border-radius:0 10px 10px 0;color:var(--muted);
+}
+.bubble-body hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.inline-code{
+ font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.8px;
+ padding:2px 6px;border-radius:6px;background:rgba(54,229,239,.13);color:var(--cyan);
+}
+.code-block{margin:10px 0;border-radius:13px;overflow:hidden;border:1px solid rgba(72,210,240,.28);background:var(--code-bg)}
+.code-head{
+ display:flex;align-items:center;justify-content:space-between;padding:7px 12px;
+ background:var(--code-head);color:#9cc2df;font-size:11.5px;font-family:ui-monospace,monospace;
+ border-bottom:1px solid rgba(72,210,240,.16);
+}
+.copy-code-btn{
+ border:1px solid rgba(72,210,240,.35);background:rgba(54,229,239,.12);color:#9cf4ff;
+ border-radius:7px;padding:3px 9px;font-size:11px;font-weight:700;
+}
+.code-block pre{margin:0;padding:12px 14px;overflow-x:auto;color:#e6f4ff;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.attach-badge{
+ display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:4px 9px;border-radius:8px;
+ border:1px solid var(--line);background:rgba(54,229,239,.09);font-size:11.5px;color:var(--cyan);
+}
+.bubble-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:8px;border-top:1px solid rgba(120,160,200,.14)}
+.thinking-row{max-width:860px;width:100%;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 4px;color:var(--cyan);font-size:13px}
+.thinking-dots{display:inline-flex;gap:4px}
+.thinking-dots span{width:7px;height:7px;border-radius:50%;background:var(--cyan);animation:bounce 1.2s infinite ease-in-out}
+.thinking-dots span:nth-child(2){animation-delay:.18s;background:var(--blue)}
+.thinking-dots span:nth-child(3){animation-delay:.36s;background:var(--purple)}
+@keyframes bounce{0%,80%,100%{transform:scale(.5);opacity:.45}40%{transform:scale(1.1);opacity:1}}
+
+/* ============== COMPOSER + GEMINI "+" PLUS MENU ============== */
+.composer-wrap{
+ position:relative;padding:10px clamp(10px,3vw,28px) 14px;border-top:1px solid var(--line);background:var(--panel);
+}
+.composer-box{
+ position:relative;max-width:860px;margin:0 auto;border:1px solid var(--line-strong);border-radius:20px;
+ background:var(--panel2);padding:8px 10px;box-shadow:0 8px 26px rgba(0,0,0,.14);
+}
+.plus-menu{
+ position:absolute;bottom:calc(100% + 10px);left:0;z-index:20;width:min(280px,88vw);
+ padding:8px;border:1px solid var(--line-strong);border-radius:16px;
+ background:var(--panel-solid);box-shadow:var(--shadow);display:grid;gap:4px;
+}
+.plus-item{
+ display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:11px;
+ background:transparent;color:var(--text);text-align:left;font-size:13px;font-weight:650;
+}
+.plus-item:hover{background:rgba(54,229,239,.12);color:var(--cyan)}
+.plus-item span.ico{font-size:16px;width:22px;text-align:center}
+.plus-btn{
+ width:40px;height:40px;border-radius:50%;border:1px solid var(--line-strong);
+ background:rgba(54,229,239,.1);color:var(--cyan);font-size:22px;font-weight:700;
+ display:grid;place-items:center;flex-shrink:0;line-height:1;
+}
+.plus-btn:hover{background:rgba(54,229,239,.2);box-shadow:0 0 14px rgba(54,229,239,.22)}
+.attach-strip{
+ display:flex;gap:8px;flex-wrap:wrap;padding:6px 6px 10px;border-bottom:1px solid var(--line);margin-bottom:6px;
+}
+.attach-chip{
+ display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:11px;
+ border:1px solid var(--line);background:var(--panel);font-size:12px;max-width:100%;
+}
+.attach-chip img{width:32px;height:32px;object-fit:cover;border-radius:7px}
+.composer-row{display:flex;align-items:flex-end;gap:8px}
+.composer-row textarea{
+ flex:1;min-width:0;min-height:42px;max-height:150px;resize:none;border:0;outline:0;
+ background:transparent;color:var(--text);font:inherit;padding:8px 4px;line-height:1.5;
+}
+.send-btn{
+ width:44px;height:44px;border:0;border-radius:14px;color:#051528;font-size:19px;font-weight:900;
+ background:linear-gradient(135deg,#28e7ef,#4a92ff 60%,#9d68ff);
+ box-shadow:0 0 18px rgba(48,185,240,.34);display:grid;place-items:center;flex-shrink:0;
+}
+.send-btn.stop{background:linear-gradient(135deg,#ff7085,#d93c58);color:#fff}
+.composer-hint{
+ max-width:860px;margin:6px auto 0;display:flex;justify-content:space-between;align-items:center;
+ gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:0 4px;
+}
+
+/* ============== SETTINGS & UTILITIES ============== */
+.settings-block{padding:16px;border:1px solid var(--line);border-radius:16px;margin:13px 0;background:var(--panel2)}
+.settings-block h4{margin:0 0 8px;font-size:16px}
+.inline-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.input-group{display:flex;gap:8px;align-items:center}
+.input-group .control{flex:1}
+.status-note{font-size:12px;color:var(--muted);line-height:1.55;margin:8px 0}
+.template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.scroll-tools{position:fixed;right:14px;bottom:18px;z-index:20;display:grid;gap:8px}
+.scroll-tools button{
+ width:42px;height:42px;border:1px solid var(--cyan);border-radius:50%;color:#fff;
+ background:linear-gradient(135deg,#17bfd9,#7658ed);box-shadow:0 4px 16px rgba(32,138,191,.45);font-size:18px;
+}
+.toast{
+ position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;max-width:92vw;
+ padding:11px 16px;border:1px solid var(--line-strong);border-radius:13px;
+ background:var(--panel-solid);color:var(--text);box-shadow:var(--shadow);font-size:13px;
+ display:flex;align-items:center;gap:10px;
+}
+.toast-action{
+ border:1px solid var(--cyan);background:rgba(54,229,239,.14);color:var(--cyan);
+ padding:4px 9px;border-radius:8px;font-size:11.5px;font-weight:750;
+}
+
+@media(min-width:760px){
+ .nav-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .workspace{padding-top:22px}
+ .content-panel{padding:24px}
+}
+@media(max-width:860px){
+ .gemini-shell{height:calc(100dvh - 96px)}
+ .chat-sidebar{
+  position:absolute;top:0;bottom:0;left:0;margin-left:0!important;
+  transform:translateX(0);box-shadow:18px 0 42px rgba(0,0,0,.45);
+ }
+ .gemini-shell.sidebar-collapsed .chat-sidebar{transform:translateX(-105%)}
+ .gemini-shell:not(.sidebar-collapsed) .sidebar-backdrop{
+  display:block;position:absolute;inset:0;background:rgba(3,8,18,.52);z-index:4;backdrop-filter:blur(3px);
+ }
+}
+@media(max-width:480px){
+ .profile-chip span.name-txt{display:none}
+ .nav-card{min-height:110px;padding:13px}
+ .brand-name{font-size:15px}
+ .chat-topbar-right .hide-xs{display:none}
+ .tech-code .col-right{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ANIMATED CYBER-CIRCUIT + CODE BACKGROUND -->
+<div class="tech-background" aria-hidden="true">
+ <div class="tech-grid"></div>
+ <div class="tech-code">
+  <code>// DevSense Core · THE.J Studios
+var traces = DevSenseTraces.debug();
+function initEngine(schema = 3) {
+  var studio = "J and I Studios";
+  var project = "Penalty Kings";
+  return workspace.initialize();
+}
+// Catch the orbiting nodes
+func _physics_process(delta):
+  var aim = Input.get_vector("L","R","U","D")
+  ball.kick(aim, power, curve)</code>
+  <code class="col-right">// Neural Workspace Pipeline
+var target = PenaltyKings.goal;
+if (goalkeeper.predict(ball)) {
+  match.setState("SAVE_CHECK");
+}
+function getOrbitalMotion(t) {
+  var orbits = 3;
+  var velocity = 1.85;
+  return { rx: 136, ry: 46 };
+}</code>
+ </div>
+ <svg class="circuit-svg" viewBox="0 0 1200 800" preserveAspectRatio="none">
+  <defs>
+   <linearGradient id="cGradA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#28e3f0"/><stop offset="1" stop-color="#589cff"/></linearGradient>
+   <linearGradient id="cGradB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9e7bff"/><stop offset="1" stop-color="#36e5ef"/></linearGradient>
+  </defs>
+  <path class="trace" d="M0 95 H110 L150 135 H245 V195 H310"/>
+  <path class="pulse" d="M0 95 H110 L150 135 H245 V195 H310"/>
+  <path class="trace" d="M0 220 H85 L120 255 H205 V310 H280"/>
+  <path class="trace-b" d="M0 385 H130 L175 340 H260"/>
+  <path class="pulse-purple" d="M0 385 H130 L175 340 H260"/>
+  <path class="trace" d="M0 555 H95 L145 605 H250 V660 H330"/>
+  <path class="trace" d="M1200 105 H1085 L1040 150 H945 V215 H880"/>
+  <path class="pulse" d="M1200 105 H1085 L1040 150 H945 V215 H880"/>
+  <path class="trace-b" d="M1200 285 H1095 L1045 335 H960 V390 H895"/>
+  <path class="pulse-purple" d="M1200 285 H1095 L1045 335 H960 V390 H895"/>
+  <path class="trace" d="M1200 475 H1065 L1020 430 H935"/>
+  <path class="trace" d="M1200 625 H1090 L1035 680 H925 V730 H850"/>
+  <path class="trace-thin" d="M260 0 V55 L295 90 H410 M890 0 V60 L850 100 H740 M270 800 V740 L315 695 H430 M940 800 V735 L895 690 H810"/>
+  <rect class="chip-pad" x="233" y="183" width="24" height="24" rx="5"/>
+  <rect class="chip-pad" x="933" y="203" width="24" height="24" rx="5"/>
+  <rect class="chip-pad" x="193" y="298" width="24" height="24" rx="5"/>
+  <rect class="chip-pad" x="948" y="378" width="24" height="24" rx="5"/>
+  <circle class="node" cx="150" cy="135" r="3.5"/><circle class="node" cx="310" cy="195" r="4"/>
+  <circle class="node-purple" cx="175" cy="340" r="4"/><circle class="node" cx="280" cy="310" r="3.5"/>
+  <circle class="node" cx="330" cy="660" r="3.5"/><circle class="node" cx="880" cy="215" r="4"/>
+  <circle class="node-purple" cx="895" cy="390" r="4"/><circle class="node" cx="850" cy="730" r="3.5"/>
+ </svg>
+ <div class="circuit-glow glow-a"></div>
+ <div class="circuit-glow glow-b"></div>
+ <div class="circuit-glow glow-c"></div>
+</div>
+
+<!-- WELCOME SCREEN -->
+<section id="welcomeScreen" class="screen welcome-screen">
+ <div class="center-card">
+  <div class="atom-wrap">
+   <svg viewBox="0 0 320 320">
+    <defs>
+     <linearGradient id="atomGradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3bf0f7"/><stop offset=".5" stop-color="#58abff"/><stop offset="1" stop-color="#a87bff"/>
+     </linearGradient>
+     <radialGradient id="sphereGrad" cx="32%" cy="28%" r="70%">
+      <stop offset="0" stop-color="#e5fcff"/><stop offset=".45" stop-color="#4ce8ff"/><stop offset="1" stop-color="#6c5cff"/>
+     </radialGradient>
+     <radialGradient id="coreHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#3bf0f7"/><stop offset=".6" stop-color="#5b7bff"/><stop offset="1" stop-color="transparent"/>
+     </radialGradient>
+    </defs>
+    <circle class="atom-core-halo" cx="160" cy="160" r="88"/>
+    <g class="orbit-ring-spin"><circle class="orbit-dash" cx="160" cy="160" r="142"/></g>
+
+    <!-- Orbit 1 (0 deg) + Moving Electron Spheres -->
+    <g>
+     <path class="orbit-glow" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <path class="orbit" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <circle class="atom-node" r="6.5"><animateMotion dur="5.2s" repeatCount="indefinite" path="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/></circle>
+     <circle class="atom-node" r="4.5"><animateMotion dur="5.2s" begin="-2.6s" repeatCount="indefinite" path="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/></circle>
+    </g>
+
+    <!-- Orbit 2 (60 deg) + Moving Electron Sphere -->
+    <g transform="rotate(60 160 160)">
+     <path class="orbit-glow" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <path class="orbit" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <circle class="atom-node" r="6"><animateMotion dur="6.4s" begin="-1.4s" repeatCount="indefinite" path="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/></circle>
+    </g>
+
+    <!-- Orbit 3 (120 deg) + Moving Electron Sphere -->
+    <g transform="rotate(120 160 160)">
+     <path class="orbit-glow" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <path class="orbit" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <circle class="atom-node" r="6"><animateMotion dur="7.2s" begin="-3.8s" repeatCount="indefinite" path="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/></circle>
+    </g>
+
+    <circle class="atom-center" cx="160" cy="160" r="54"/>
+    <text class="ds-glyph" x="160" y="182" text-anchor="middle">DS</text>
+   </svg>
+  </div>
+
+  <div class="brand-label">J AND I STUDIOS INCORPORATION · THE.J STUDIOS</div>
+  <h1>DevSense</h1>
+  <div class="tagline"><span class="chip-ico">⌘</span> AI GAME DEV COACH</div>
+  <p class="hero-lead">Your space to design, understand, and build games.</p>
+  <p class="description">From your first concept to working mechanics—with a Gemini-powered AI workspace, persistent chat history, file attachments, and your project toolkit.</p>
+
+  <div class="action-list">
+   <button type="button" class="btn primary" id="getStarted">Get Started</button>
+   <button type="button" class="link-btn" id="browseTemplates">Browse Templates</button>
+   <button type="button" class="link-btn" id="resumeProject">Resume Penalty Kings</button>
+  </div>
+  <div class="powered">Powered by J and I Studios Incorporation · THE.J Studios</div>
+ </div>
+</section>
+
+<!-- PROFILE SCREEN -->
+<section id="profileScreen" class="screen profile-screen hidden">
+ <div class="profile-card">
+  <div class="profile-icon">♙</div>
+  <h2>Creator Profile</h2>
+  <p class="sub">Set up your creator profile before entering your workspace. Your experience level helps the Game-Dev Coach tailor code and explanations.</p>
+  <div class="field"><label for="creatorName">Creator name</label><input id="creatorName" maxlength="40" placeholder="Enter your creator name"></div>
+  <div class="field"><label for="skillLevel">Development experience</label><select id="skillLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+  <div class="profile-actions">
+   <button type="button" class="btn primary" id="saveProfile">Save Profile &amp; Enter Workspace</button>
+   <button type="button" class="btn" id="backToWelcome">Back</button>
+  </div>
+  <div class="profile-note">Your profile and chats are saved locally in this browser.</div>
+ </div>
+</section>
+
+<!-- WORKSPACE SCREEN -->
+<section id="workspaceScreen" class="screen hidden">
+ <header class="topbar">
+  <button type="button" class="brand-home" id="brandHome" title="Return to DevSense home">
+   <span class="mini-atom">DS</span>
+   <span><span class="brand-name">DevSense</span><br><span class="brand-caption">by THE.J Studios</span></span>
+  </button>
+  <div class="header-actions">
+   <button type="button" class="small-btn hidden" id="backWorkspace">← Workspace</button>
+   <button type="button" class="profile-chip" id="editProfile" title="Edit creator profile"><span class="profile-dot"></span><span class="name-txt" id="profileLabel">Creator</span></button>
+   <button type="button" class="icon-btn" id="themeButton" title="Switch light / dark theme">☼</button>
+  </div>
+ </header>
+
+ <main class="workspace dashboard-mode" id="workspaceMain">
+  <section class="workspace-intro">
+   <div>
+    <h2 id="welcomeTitle">Welcome to DevSense</h2>
+    <p>Choose a studio zone. <strong>Game-Dev Coach</strong> and <strong>AI Chat Zone</strong> act as separate Gemini-grade assistants with collapsible chat history and file attachments.</p>
+   </div>
+   <button type="button" class="api-pill" id="dashApiPill" title="Click to add or configure your Gemini API key">
+    <span class="dot"></span>
+    <span id="dashApiText">AI: Add Gemini API Key</span>
+   </button>
+  </section>
+
+  <nav class="nav-grid" aria-label="Main workspace">
+   <button type="button" class="nav-card active" data-zone="coach"><span class="nav-icon">⌘</span><strong>Game-Dev Coach</strong><small>Project-aware AI for code, mechanics &amp; debugging</small></button>
+   <button type="button" class="nav-card" data-zone="ai"><span class="nav-icon">✦</span><strong>AI Chat Zone</strong><small>Everyday Gemini-style AI chat &amp; brainstorming</small></button>
+   <button type="button" class="nav-card" data-zone="projects"><span class="nav-icon">▣</span><strong>Projects</strong><small>Game projects, notes and architecture plans</small></button>
+   <button type="button" class="nav-card" data-zone="knowledge"><span class="nav-icon">▤</span><strong>Knowledge Base</strong><small>Saved scripts, bug fixes and lessons</small></button>
+   <button type="button" class="nav-card" data-zone="progress"><span class="nav-icon">◷</span><strong>Progress</strong><small>Milestones and completion tracking</small></button>
+   <button type="button" class="nav-card" data-zone="settings"><span class="nav-icon">⚙</span><strong>Settings &amp; Data</strong><small>Gemini API key, models, voice and backups</small></button>
+  </nav>
+
+  <section class="content-panel" id="zoneContent" aria-live="polite"></section>
+  <div class="footer-note">DevSense · J and I Studios Incorporation · THE.J Studios</div>
+ </main>
+</section>
+
+<div class="scroll-tools hidden" id="scrollTools">
+ <button type="button" id="goTop" title="Go to top">↑</button>
+ <button type="button" id="goBottom" title="Go to bottom">↓</button>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const STORE="devsense_complete_v3";
+const PROFILE="devsense_profile";
+const THEME="devsense_theme";
+
+const GEMINI_MODELS=[
+ ["gemini-helium","Gemini Helium (Default · Fast & Multimodal)"],
+ ["gemini-4-hydrogen","Gemini 4 Hydrogen (Fast · Coding & Chat)"],
+ ["gemini-4-neon","Gemini 4 Neon (Frontier · Complex Tasks)"],
+ ["gemini-4-carbon","Gemini 4 Carbon (Deepest Reasoning)"],
+ ["gemini-4-argon","Gemini 4 Argon (Frontier Coding & Reasoning)"],
+ ["gemini-3.8-flash","Gemini 3.8 Flash (Balanced Flash)"],
+ ["gemini-3.5-flash-lite","Gemini 3.5 Flash-Lite (Lightweight)"],
+ ["gemini-flash-latest","Gemini Flash Latest (Auto Alias)"]
+];
+
+const defaults=()=>({
+ projects:[{
+  id:"penalty-kings",
+  name:"Penalty Kings",
+  engine:"Godot / Web",
+  description:"Football penalty-kick game. Main project notes and mechanics.",
+  notes:[]
+ }],
+ knowledge:[],
+ milestones:[],
+ coachThreads:[],
+ generalThreads:[],
+ activeCoachThreadId:null,
+ activeGeneralThreadId:null,
+ activeProject:"penalty-kings",
+ autoVoice:false,
+ voiceEnabled:true,
+ useProjectContext:true,
+ sidebarOpen:window.innerWidth>860,
+ connectionMode:"gemini",
+ geminiApiKey:"",
+ geminiModel:"gemini-helium",
+ backendUrl:"",
+ researchUrl:"",
+ lastZone:"coach"
+});
+
+let data=defaults();
+let profile={name:"Creator",level:"Beginner"};
+let nextZone="coach",currentZone="dashboard",busy=false,undoSnapshot=null,toastTimer=null;
+let pendingAttachments=[];
+let plusMenuOpen=false,abortCtrl=null,chatSearchQuery="";
+
+function safeRead(key,fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch(e){return fallback}}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(data));return true}catch(e){notify("Storage is full or unavailable. Export a JSON backup.");return false}}
+function saveProfile(){try{localStorage.setItem(PROFILE,JSON.stringify(profile))}catch(e){notify("Could not save creator profile.")}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function id(){return "ds-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)}
+function nowDate(){return new Date().toLocaleString()}
+function empty(msg){return `<div class="empty">${esc(msg)}</div>`}
+function actionBtn(label,name,extra="",key=""){return `<button type="button" class="small-btn ${extra}" data-action="${name}" data-id="${esc(key)}">${esc(label)}</button>`}
+
+function notify(message,undoCallback=null){
+ const t=$("toast");
+ t.innerHTML="";
+ const span=document.createElement("span");
+ span.textContent=message;
+ t.appendChild(span);
+ if(typeof undoCallback==="function"){
+  const btn=document.createElement("button");
+  btn.type="button";
+  btn.className="toast-action";
+  btn.textContent="Undo";
+  btn.onclick=()=>{undoCallback();t.classList.add("hidden")};
+  t.appendChild(btn);
+ }
+ t.classList.remove("hidden");
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>t.classList.add("hidden"),undoCallback?5500:3000);
+}
+
+function makeThread(mode,title="New Chat",messages=[]){
+ const t=Date.now();
+ return {id:id(),title,pinned:false,createdAt:t,updatedAt:t,messages:Array.isArray(messages)?messages:[]};
+}
+
+function autoTitleFromPrompt(text){
+ const clean=String(text||"").replace(/\s+/g," ").replace(/[`#>*_]/g,"").trim();
+ if(!clean)return "New Chat";
+ const words=clean.split(" ").slice(0,7).join(" ");
+ const titled=words.charAt(0).toUpperCase()+words.slice(1);
+ return clean.split(" ").length>7||titled.length>42?titled.slice(0,42).trim()+"…":titled;
+}
+
+function readInitial(){
+ const v3=safeRead(STORE,null);
+ if(v3&&typeof v3==="object"){
+  data={...defaults(),...v3};
+ }else{
+  const v2=safeRead("devsense_complete_v2",null);
+  const v1=safeRead("devsense_complete_v1",null);
+  const oldL2=safeRead("devsense_layer2_data",null);
+  const oldL3=safeRead("devsense_layer3_v2",null);
+  const src=v2||v1||oldL2;
+  if(src&&typeof src==="object"){
+   data={...defaults(),
+    projects:Array.isArray(src.projects)&&src.projects.length?src.projects:defaults().projects,
+    knowledge:Array.isArray(src.knowledge)?src.knowledge:[],
+    milestones:Array.isArray(src.milestones)?src.milestones:[],
+    activeProject:src.activeProject||"penalty-kings",
+    autoVoice:!!src.autoVoice,
+    voiceEnabled:src.voiceEnabled!==undefined?!!src.voiceEnabled:true,
+    connectionMode:src.connectionMode||"gemini",
+    geminiApiKey:src.geminiApiKey||"",
+    geminiModel:src.geminiModel||"gemini-helium",
+    backendUrl:src.backendUrl||"",
+    researchUrl:src.researchUrl||""
+   };
+   if(Array.isArray(src.coachThreads)&&src.coachThreads.length){
+    data.coachThreads=src.coachThreads;
+    data.activeCoachThreadId=src.activeCoachThreadId||src.coachThreads[0].id;
+   }else{
+    const oldCoach=Array.isArray(src.coachChats)?src.coachChats:(Array.isArray(oldL3?.coach)?oldL3.coach:[]);
+    if(oldCoach.length){
+     const first=oldCoach.find(m=>m.role==="user")?.text||"Previous Coach Chat";
+     const t=makeThread("coach",autoTitleFromPrompt(first),oldCoach);
+     data.coachThreads=[t];data.activeCoachThreadId=t.id;
+    }
+   }
+   if(Array.isArray(src.generalThreads)&&src.generalThreads.length){
+    data.generalThreads=src.generalThreads;
+    data.activeGeneralThreadId=src.activeGeneralThreadId||src.generalThreads[0].id;
+   }else{
+    const oldGen=Array.isArray(src.generalChats)?src.generalChats:(Array.isArray(src.chats)?src.chats:(Array.isArray(oldL3?.general)?oldL3.general:[]));
+    if(oldGen.length){
+     const first=oldGen.find(m=>m.role==="user")?.text||"Previous AI Chat";
+     const t=makeThread("general",autoTitleFromPrompt(first),oldGen);
+     data.generalThreads=[t];data.activeGeneralThreadId=t.id;
+    }
+   }
+  }
+  save();
+ }
+ if(!Array.isArray(data.coachThreads))data.coachThreads=[];
+ if(!Array.isArray(data.generalThreads))data.generalThreads=[];
+ const p=safeRead(PROFILE,null);
+ if(p&&typeof p==="object")profile={...profile,...p};
+ if(localStorage.getItem(THEME)==="light")document.body.classList.add("light");
+}
+
+/* ============== CONNECTION STATUS ============== */
+function isAiConfigured(){
+ return data.connectionMode==="backend"?!!data.backendUrl.trim():!!data.geminiApiKey.trim();
+}
+function updateApiPill(){
+ const pill=$("dashApiPill"),txt=$("dashApiText");
+ if(!pill||!txt)return;
+ const ready=isAiConfigured();
+ pill.classList.toggle("ready",ready);
+ if(data.connectionMode==="backend")txt.textContent=ready?"Backend Server Ready":"AI: Add Backend URL";
+ else txt.textContent=ready?`Gemini Ready · ${data.geminiModel}`:"AI: Add Gemini API Key";
+}
+
+/* ============== SCREENS & NAVIGATION ============== */
+function updateScrollTools(){
+ const show=!$("workspaceScreen").classList.contains("hidden")&&currentZone!=="coach"&&currentZone!=="ai";
+ $("scrollTools").classList.toggle("hidden",!show);
+}
+function showScreen(which){
+ ["welcomeScreen","profileScreen","workspaceScreen"].forEach(x=>$(x).classList.toggle("hidden",x!==which+"Screen"));
+ updateScrollTools();
+ window.scrollTo({top:0,behavior:"instant"});
+}
+function showWelcome(){showScreen("welcome")}
+function showProfile(zone="coach"){
+ nextZone=zone;
+ $("creatorName").value=profile.name==="Creator"?"":profile.name;
+ $("skillLevel").value=profile.level;
+ showScreen("profile");
+}
+function showWorkspace(zone="dashboard"){
+ showScreen("workspace");
+ $("profileLabel").textContent=profile.name;
+ $("welcomeTitle").textContent="Welcome back, "+profile.name+".";
+ updateApiPill();
+ if(zone==="dashboard")showDashboard();else goZone(zone);
+}
+function setActiveNav(zone){document.querySelectorAll(".nav-card").forEach(b=>b.classList.toggle("active",b.dataset.zone===zone))}
+function showDashboard(){
+ const main=$("workspaceMain");
+ main.classList.remove("page-mode","chat-mode");
+ main.classList.add("dashboard-mode");
+ $("backWorkspace").classList.add("hidden");
+ $("zoneContent").innerHTML="";
+ currentZone="dashboard";
+ updateApiPill();
+ updateScrollTools();
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function goZone(zone){
+ currentZone=zone;data.lastZone=zone;save();renderZone(zone);updateScrollTools();window.scrollTo({top:0,behavior:"smooth"});
+}
+function renderZone(zone){
+ const p=$("zoneContent");if(!p)return;
+ currentZone=zone;plusMenuOpen=false;
+ const main=$("workspaceMain");
+ main.classList.remove("dashboard-mode");
+ main.classList.add("page-mode");
+ main.classList.toggle("chat-mode",zone==="coach"||zone==="ai");
+ $("backWorkspace").classList.remove("hidden");
+ setActiveNav(zone);
+ if(zone==="coach")renderChat("coach");
+ else if(zone==="ai")renderChat("general");
+ else if(zone==="projects")renderProjects();
+ else if(zone==="knowledge")renderKnowledge();
+ else if(zone==="progress")renderProgress();
+ else if(zone==="settings")renderSettings();
+ else if(zone==="templates")renderTemplates();
+ else renderChat("coach");
+ updateScrollTools();
+}
+
+/* ============== MARKDOWN & CODE RENDERER ============== */
+function renderMarkdown(raw){
+ const src=String(raw||"").replace(/\r\n/g,"\n");
+ const parts=[];
+ const fenceRe=/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g;
+ let last=0,m;
+ while((m=fenceRe.exec(src))!==null){
+  if(m.index>last)parts.push({type:"text",val:src.slice(last,m.index)});
+  parts.push({type:"code",lang:(m[1]||"code").trim(),val:m[2].replace(/\n$/,"")});
+  last=fenceRe.lastIndex;
+ }
+ if(last<src.length)parts.push({type:"text",val:src.slice(last)});
+ return parts.map(part=>{
+  if(part.type==="code"){
+   return `<div class="code-block"><div class="code-head"><span>${esc(part.lang)}</span><button type="button" class="copy-code-btn" data-action="copy-code" data-code="${encodeURIComponent(part.val)}">Copy code</button></div><pre><code>${esc(part.val)}</code></pre></div>`;
+  }
+  return formatTextBlocks(part.val);
+ }).join("");
+}
+
+function formatInline(escaped){
+ const tokens=[];
+ let s=escaped.replace(/`([^`\n]+)`/g,(_,c)=>{
+  const idx=tokens.length;tokens.push(`<code class="inline-code">${c}</code>`);return `\u0000IC${idx}\u0000`;
+ });
+ s=s.replace(/\*\*([^*\n]+)\*\*/g,"<strong>$1</strong>");
+ s=s.replace(/(^|[^\*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
+ s=s.replace(/~~([^~\n]+)~~/g,"<del>$1</del>");
+ s=s.replace(/\u0000IC(\d+)\u0000/g,(_,i)=>tokens[Number(i)]);
+ return s;
+}
+
+function formatTextBlocks(text){
+ const lines=esc(text).split("\n");
+ let html="",inUl=false,inOl=false,para=[];
+ const flush=()=>{if(para.length){html+=`<p>${formatInline(para.join("<br>"))}</p>`;para=[]}};
+ const close=()=>{if(inUl){html+="</ul>";inUl=false}if(inOl){html+="</ol>";inOl=false}};
+ for(const line of lines){
+  const t=line.trim();
+  if(!t){flush();close();continue}
+  if(/^---+$/.test(t)){flush();close();html+="<hr>";continue}
+  const h=t.match(/^(#{1,4})\s+(.+)$/);
+  if(h){flush();close();html+=`<h${h[1].length}>${formatInline(h[2])}</h${h[1].length}>`;continue}
+  const bq=t.match(/^&gt;\s?(.*)$/);
+  if(bq){flush();close();html+=`<blockquote>${formatInline(bq[1])}</blockquote>`;continue}
+  const ul=t.match(/^[-*]\s+(.+)$/);
+  if(ul){flush();if(inOl){html+="</ol>";inOl=false}if(!inUl){html+="<ul>";inUl=true}html+=`<li>${formatInline(ul[1])}</li>`;continue}
+  const ol=t.match(/^\d+\.\s+(.+)$/);
+  if(ol){flush();if(inUl){html+="</ul>";inUl=false}if(!inOl){html+="<ol>";inOl=true}html+=`<li>${formatInline(ol[1])}</li>`;continue}
+  close();para.push(line);
+ }
+ flush();close();return html;
+}
+
+function stripMarkdownForSpeech(text){
+ return String(text||"").replace(/```[\s\S]*?```/g," Code example provided. ").replace(/`([^`]+)`/g,"$1").replace(/[#>*_~]/g,"").replace(/\s+/g," ").trim();
+}
+
+/* ============== CHAT THREADS & SIDEBAR ============== */
+function getThreads(mode){return mode==="coach"?data.coachThreads:data.generalThreads}
+function getActiveThreadId(mode){return mode==="coach"?data.activeCoachThreadId:data.activeGeneralThreadId}
+function setActiveThreadId(mode,tid){if(mode==="coach")data.activeCoachThreadId=tid;else data.activeGeneralThreadId=tid}
+
+function ensureActiveThread(mode){
+ const threads=getThreads(mode);
+ let activeId=getActiveThreadId(mode);
+ let thread=threads.find(t=>t.id===activeId);
+ if(!thread){
+  if(threads.length){thread=threads[0];setActiveThreadId(mode,thread.id);}
+  else{thread=makeThread(mode,"New Chat",[]);threads.unshift(thread);setActiveThreadId(mode,thread.id);save();}
+ }
+ return thread;
+}
+
+function startNewThread(mode){
+ const threads=getThreads(mode);
+ const current=threads.find(t=>t.id===getActiveThreadId(mode));
+ if(current&&current.messages.length===0){
+  if(window.innerWidth<=860)data.sidebarOpen=false;
+  renderChat(mode);return;
+ }
+ const t=makeThread(mode,"New Chat",[]);
+ threads.unshift(t);setActiveThreadId(mode,t.id);
+ if(window.innerWidth<=860)data.sidebarOpen=false;
+ save();renderChat(mode);
+}
+
+function groupThreads(threads){
+ const start=new Date();start.setHours(0,0,0,0);
+ const todayMs=start.getTime();
+ const q=chatSearchQuery.trim().toLowerCase();
+ const filtered=threads.filter(t=>!q||t.title.toLowerCase().includes(q)||t.messages.some(m=>m.text.toLowerCase().includes(q)));
+ const sorted=[...filtered].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+ return {
+  pinned:sorted.filter(t=>t.pinned),
+  today:sorted.filter(t=>!t.pinned&&(t.updatedAt||0)>=todayMs),
+  earlier:sorted.filter(t=>!t.pinned&&(t.updatedAt||0)<todayMs)
+ };
+}
+
+function renderThreadSidebar(mode,activeId){
+ const groups=groupThreads(getThreads(mode));
+ const draw=(label,list)=>{
+  if(!list.length)return "";
+  return `<div class="thread-group">${label}</div>`+list.map(t=>`
+   <div class="thread-row ${t.id===activeId?"active":""}">
+    <button type="button" class="thread-title-btn" data-action="select-thread" data-mode="${mode}" data-id="${esc(t.id)}" title="${esc(t.title)}">${t.pinned?"📌 ":""}${esc(t.title)}</button>
+    <div class="thread-tools">
+     <button type="button" class="tiny-icon" data-action="pin-thread" data-mode="${mode}" data-id="${esc(t.id)}" title="${t.pinned?"Unpin":"Pin"}">📌</button>
+     <button type="button" class="tiny-icon" data-action="rename-thread" data-mode="${mode}" data-id="${esc(t.id)}" title="Rename">✎</button>
+     <button type="button" class="tiny-icon" data-action="delete-thread" data-mode="${mode}" data-id="${esc(t.id)}" title="Delete">✕</button>
+    </div>
+   </div>`).join("");
+ };
+ return (draw("Pinned",groups.pinned)+draw("Today",groups.today)+draw("Earlier",groups.earlier))
+  ||`<div class="muted" style="padding:18px 12px;text-align:center">No matching conversations.</div>`;
+}
+
+/* ============== CHAT UI (GEMINI-LIKE + "+" ATTACH MENU) ============== */
+function renderChat(mode){
+ const coach=mode==="coach";
+ const thread=ensureActiveThread(mode);
+ const project=data.projects.find(p=>p.id===data.activeProject)||data.projects[0];
+ const aiReady=isAiConfigured();
+ const collapsed=!data.sidebarOpen;
+ const knownIds=GEMINI_MODELS.map(m=>m[0]);
+ const modelList=knownIds.includes(data.geminiModel)?GEMINI_MODELS:[...GEMINI_MODELS,[data.geminiModel,data.geminiModel]];
+
+ const suggestions=coach?[
+  ["Design a mechanic",`Help me design a polished mechanic for ${project?project.name:"my game"} with clean state management.`,"Explain a finite state machine with a GDScript / JS example for my game."],
+  ["Debug an issue","Paste an error or attach a script/screenshot with + to debug step by step.","Walk me through debugging a collision or movement bug step by step."],
+  ["Godot & controls","Understand InputMap, _physics_process, signals, and scene structure.","Explain how Godot Input actions, delta time, and signals work together."],
+  ["Architecture & 3D","Plan scenes, camera feel, UI flow, and 3D asset optimization.","Give me a game-ready 3D asset & performance checklist."]
+ ]:[
+  ["Brainstorm ideas","Generate creative concepts, names, stories, or fresh angles.","Help me brainstorm 5 creative, original ideas for a project."],
+  ["Explain clearly","Break down any science, tech, or everyday topic in simple language.","Explain an interesting concept clearly with a real-world analogy."],
+  ["Write & polish","Draft messages, outlines, summaries, or improve your writing.","Help me draft and polish a clear announcement or post."],
+  ["Analyze an image or file","Tap the + button below to upload an image or document and ask about it.","Tell me what kinds of files and images I can attach and analyze here."]
+ ];
+
+ const msgsHtml=thread.messages.length
+  ?thread.messages.map((m,i)=>renderBubble(m,i,mode,i===thread.messages.length-1)).join("")
+  :`<div class="chat-hero">
+     <div class="hero-sparkle">${coach?"⌘":"✦"}</div>
+     <h3>${coach?"DevSense Game-Dev Coach":"Hello, "+esc(profile.name)}</h3>
+     <p>${coach
+      ?"Your specialist game-development AI. Ask about GDScript, JavaScript, Three.js, mechanics, debugging, or attach scripts and screenshots with +"
+      :"Your Gemini-style everyday AI assistant. Ask anything, attach images or files with +, brainstorm, or learn—separate from your Coach."}</p>
+     <div class="suggestion-grid">
+      ${suggestions.map(s=>`<button type="button" class="suggestion-card" data-action="quick-prompt" data-mode="${mode}" data-prompt="${esc(s[2])}"><strong>${esc(s[0])}</strong><span>${esc(s[1])}</span></button>`).join("")}
+     </div>
+    </div>`;
+
+ const attachHtml=pendingAttachments.length?`<div class="attach-strip">${pendingAttachments.map((a,idx)=>`
+  <div class="attach-chip">
+   ${a.kind==="image"?`<img src="${a.previewUrl}" alt="">`:`<span>📄</span>`}
+   <span style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</span>
+   <button type="button" class="tiny-icon" data-action="remove-attach" data-index="${idx}" title="Remove attachment">✕</button>
+  </div>`).join("")}</div>`:"";
+
+ $("zoneContent").innerHTML=`
+ <div class="gemini-shell ${collapsed?"sidebar-collapsed":""}" id="geminiShell">
+  <aside class="chat-sidebar" aria-label="Chat history">
+   <div class="sidebar-top">
+    <button type="button" class="new-chat-btn" data-action="new-thread" data-mode="${mode}">＋ New ${coach?"Coach":"AI"} Chat</button>
+    <input type="search" class="sidebar-search" id="chatHistorySearch" placeholder="Search chat history..." value="${esc(chatSearchQuery)}">
+   </div>
+   <div class="thread-list" id="threadList">${renderThreadSidebar(mode,thread.id)}</div>
+   <div class="sidebar-foot">
+    <span>${getThreads(mode).length} conversation${getThreads(mode).length===1?"":"s"}</span>
+    <button type="button" class="small-btn" data-action="open-settings">⚙ API Key</button>
+   </div>
+  </aside>
+  <div class="sidebar-backdrop" data-action="close-sidebar"></div>
+
+  <div class="chat-main">
+   <div class="chat-topbar">
+    <div class="chat-topbar-left">
+     <button type="button" class="icon-btn" data-action="toggle-sidebar" title="Toggle chat history">☰</button>
+     <div class="chat-title-block">
+      <strong>${coach?"⌘ Game-Dev Coach":"✦ AI Chat Zone"} <span class="badge">${esc(thread.title)}</span></strong>
+      <small>${aiReady?(data.connectionMode==="backend"?"Connected via Custom Backend":`Gemini Active · ${data.geminiModel}`):"Local Mode · Tap 'Add API Key' to connect Gemini"}</small>
+     </div>
+    </div>
+    <div class="chat-topbar-right">
+     ${data.connectionMode==="gemini"?`<select class="model-mini-select" id="chatModelQuick" title="Switch Gemini model">${modelList.map(m=>`<option value="${esc(m[0])}" ${data.geminiModel===m[0]?"selected":""}>${esc(m[0])}</option>`).join("")}</select>`:""}
+     ${coach&&project?`<button type="button" class="mode-pill ${data.useProjectContext?"on":""}" data-action="toggle-context" title="Share active project context with Coach">▣ ${esc(project.name)} ${data.useProjectContext?"ON":"OFF"}</button>`:""}
+     <button type="button" class="mode-pill" data-action="open-settings" title="Configure Gemini API Key">
+      <span class="status-dot ${aiReady?"online":""}"></span>
+      <span class="hide-xs">${aiReady?"API Key Set":"Add API Key"}</span>
+     </button>
+    </div>
+   </div>
+
+   <div class="chat-stream" id="chatMessages">${msgsHtml}</div>
+
+   <div class="composer-wrap">
+    <form id="chatForm" class="composer-box" data-mode="${mode}">
+     <div class="plus-menu ${plusMenuOpen?"":"hidden"}" id="plusMenu">
+      <button type="button" class="plus-item" data-action="pick-image"><span class="ico">🖼</span><span>Upload Image / Screenshot</span></button>
+      <button type="button" class="plus-item" data-action="pick-file"><span class="ico">📄</span><span>Attach Code / Script / Text</span></button>
+      ${coach&&project?`<button type="button" class="plus-item" data-action="toggle-context"><span class="ico">▣</span><span>Project Context: ${data.useProjectContext?"ON":"OFF"}</span></button>`:""}
+      <button type="button" class="plus-item" data-action="stop-voice"><span class="ico">■</span><span>Stop Voice Playback</span></button>
+     </div>
+     ${attachHtml}
+     <div class="composer-row">
+      <button type="button" class="plus-btn" data-action="toggle-plus" title="Attach image, script, or options">＋</button>
+      <input type="file" id="chatImageInput" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+      <input type="file" id="chatFileInput" accept=".txt,.md,.gd,.js,.ts,.py,.json,.html,.css,.csv,.xml,.shader,.tscn" multiple hidden>
+      <textarea name="message" id="chatInput" placeholder="${coach?"Ask Game-Dev Coach or tap + to attach scripts/screenshots...":"Ask DevSense AI anything or tap + to attach files/images..."}" rows="1"></textarea>
+      ${busy
+       ?`<button type="button" class="send-btn stop" data-action="stop-generation" title="Stop generating">■</button>`
+       :`<button type="submit" class="send-btn" aria-label="Send message" title="Send message">➤</button>`}
+     </div>
+    </form>
+    <div class="composer-hint">
+     <span>${coach?"Coach Mode · "+esc(profile.level):"General AI Mode"} · Tap ＋ to attach</span>
+     <span>Enter to send · Shift+Enter for new line</span>
+    </div>
+   </div>
+  </div>
+ </div>`;
+
+ const stream=$("chatMessages");if(stream)stream.scrollTop=stream.scrollHeight;
+ const input=$("chatInput");
+ if(input){autoResizeTextarea(input);if(window.innerWidth>760)input.focus({preventScroll:true})}
+}
+
+function renderBubble(m,index,mode,isLast){
+ const isUser=m.role==="user";
+ const bodyHtml=isUser?`<p>${esc(m.text).replace(/\n/g,"<br>")}</p>`:renderMarkdown(m.text);
+ const badges=Array.isArray(m.attachments)&&m.attachments.length
+  ?m.attachments.map(n=>`<span class="attach-badge">📎 ${esc(n)}</span>`).join(" "):"";
+ return `
+ <div class="msg-row ${isUser?"user":"assistant"}">
+  ${!isUser?`<div class="msg-avatar ai" aria-hidden="true">✦</div>`:""}
+  <article class="bubble">
+   <div class="bubble-head">
+    <span class="bubble-role">${isUser?esc(profile.name):"DevSense AI"}</span>
+    <span>${esc(m.date||"")}</span>
+   </div>
+   <div class="bubble-body">${bodyHtml}</div>
+   ${badges?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${badges}</div>`:""}
+   ${!isUser?`<div class="bubble-actions">
+    <button type="button" class="small-btn" data-action="copy-msg" data-mode="${mode}" data-index="${index}">📋 Copy</button>
+    <button type="button" class="small-btn" data-action="speak-msg" data-mode="${mode}" data-index="${index}">🔊 Speak</button>
+    ${mode==="coach"?`<button type="button" class="small-btn" data-action="save-knowledge" data-mode="${mode}" data-index="${index}">▤ Save to Knowledge</button>`:""}
+    ${isLast&&!busy?`<button type="button" class="small-btn" data-action="regen-msg" data-mode="${mode}">↻ Regenerate</button>`:""}
+   </div>`:""}
+  </article>
+ </div>`;
+}
+
+function autoResizeTextarea(el){el.style.height="auto";el.style.height=Math.min(el.scrollHeight,150)+"px"}
+
+/* ============== ATTACHMENTS HANDLING ============== */
+function readImageFile(file){
+ return new Promise((resolve,reject)=>{
+  const r=new FileReader();
+  r.onload=()=>{
+   const url=String(r.result||"");
+   resolve({kind:"image",name:file.name,mimeType:file.type||"image/png",base64:url.split(",")[1]||"",previewUrl:url});
+  };
+  r.onerror=()=>reject(new Error("Could not read image "+file.name));
+  r.readAsDataURL(file);
+ });
+}
+async function handleAttachedImages(files){
+ for(const f of files){
+  if(pendingAttachments.length>=4){notify("Maximum 4 attachments per prompt.");break}
+  if(f.size>8*1024*1024){notify(f.name+" is over 8 MB.");continue}
+  pendingAttachments.push(await readImageFile(f));
+ }
+ plusMenuOpen=false;renderChat(currentZone==="coach"?"coach":"general");
+}
+async function handleAttachedTextFiles(files){
+ for(const f of files){
+  if(pendingAttachments.length>=4){notify("Maximum 4 attachments per prompt.");break}
+  if(f.size>512*1024){notify(f.name+" is over 512 KB.");continue}
+  const txt=await f.text();
+  pendingAttachments.push({kind:"text",name:f.name,content:txt.slice(0,40000)});
+ }
+ plusMenuOpen=false;renderChat(currentZone==="coach"?"coach":"general");
+}
+
+/* ============== AI ENGINE (GEMINI + BACKEND + LOCAL) ============== */
+function buildSystemInstruction(mode){
+ if(mode==="coach"){
+  const project=data.projects.find(p=>p.id===data.activeProject)||data.projects[0];
+  let sys=`You are DevSense Game-Dev Coach (for ${profile.name}, level: ${profile.level}). Provide clear, practical game-development guidance for Godot/GDScript, JavaScript, Web, Three.js, game mechanics, debugging, and 3D assets. Format code in fenced Markdown blocks.`;
+  if(data.useProjectContext&&project){
+   const notes=(project.notes||[]).slice(0,5).map(n=>"- "+n.text).join("\n");
+   sys+=`\n\nActive Project:\n- Name: ${project.name}\n- Engine: ${project.engine}\n- Description: ${project.description||"N/A"}`;
+   if(notes)sys+=`\n- Recent Notes:\n${notes}`;
+  }
+  return sys;
+ }
+ return `You are DevSense AI, a helpful, intelligent Gemini-style assistant speaking with ${profile.name}. Answer clearly using Markdown formatting where helpful.`;
+}
+
+function buildLocalFallback(mode){
+ return `Your message has been saved in **${esc(ensureActiveThread(mode).title)}**.\n\nDevSense is currently in **Local Mode** because no Gemini API key is saved yet.\n\n**How to activate live Gemini AI replies:**\n1. Click **Add API Key** at the top-right (or open **Settings & Data**).\n2. Paste your **Gemini API key** and click **Save Gemini Settings**.\n3. Return here and tap **↻ Regenerate** right below this message!`;
+}
+
+async function callGeminiAPI(mode,thread,attachments,signal){
+ const apiKey=data.geminiApiKey.trim();
+ const model=(data.geminiModel||"gemini-helium").trim();
+ const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+ const slice=thread.messages.slice(-20);
+ const contents=[];
+ for(let i=0;i<slice.length;i++){
+  const m=slice[i];
+  const role=m.role==="assistant"?"model":"user";
+  let textPart=m.text||" ";
+  const parts=[{text:textPart}];
+  if(i===slice.length-1&&role==="user"&&attachments.length){
+   for(const a of attachments){
+    if(a.kind==="image"){
+     parts.push({inline_data:{mime_type:a.mimeType,data:a.base64}});
+    }else if(a.kind==="text"){
+     parts[0].text+=`\n\n--- Attached File: ${a.name} ---\n\`\`\`\n${a.content}\n\`\`\``;
+    }
+   }
+  }
+  if(contents.length&&contents[contents.length-1].role===role)contents[contents.length-1].parts.push(...parts);
+  else contents.push({role,parts});
+ }
+ while(contents.length&&contents[contents.length-1].role!=="user")contents.pop();
+
+ const res=await fetch(url,{
+  method:"POST",
+  headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+  body:JSON.stringify({system_instruction:{parts:[{text:buildSystemInstruction(mode)}]},contents}),
+  signal
+ });
+ const json=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error((json?.error?.message||`HTTP ${res.status}`)+` (model: ${model})`);
+ const candidate=json?.candidates?.[0];
+ const text=candidate?.content?.parts?.map(p=>p.text||"").join("").trim();
+ if(!text)throw new Error(`No text returned (${candidate?.finishReason||"EMPTY"}).`);
+ return text;
+}
+
+async function callCustomBackend(mode,thread,text,attachments,signal){
+ const endpoint=data.backendUrl.trim();
+ let fullMsg=text;
+ for(const a of attachments){if(a.kind==="text")fullMsg+=`\n\n[Attached File: ${a.name}]\n${a.content}`}
+ const history=thread.messages.slice(-18).map(m=>({role:m.role,content:m.text}));
+ const res=await fetch(endpoint,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({application:"DevSense",mode,skillLevel:profile.level,creator:profile.name,systemInstruction:buildSystemInstruction(mode),message:fullMsg,history}),
+  signal
+ });
+ if(!res.ok)throw new Error("Server returned HTTP "+res.status);
+ const r=await res.json();
+ const reply=r.reply||r.response||r.text||r.output||r.choices?.[0]?.message?.content;
+ if(typeof reply!=="string"||!reply.trim())throw new Error("Backend did not return a reply string.");
+ return reply.trim();
+}
+
+async function sendChat(mode,text,isRegen=false){
+ if(busy)return;
+ const thread=ensureActiveThread(mode);
+ const atts=isRegen?[]:[...pendingAttachments];
+
+ if(!isRegen){
+  const clean=String(text||"").trim()||(atts.length?"Please inspect the attached file(s).":"");
+  if(!clean)return;
+  if(thread.messages.length===0&&thread.title==="New Chat")thread.title=autoTitleFromPrompt(clean);
+  thread.messages.push({id:id(),role:"user",text:clean,date:nowDate(),attachments:atts.map(a=>a.name)});
+  thread.updatedAt=Date.now();
+  pendingAttachments=[];
+  plusMenuOpen=false;
+  save();
+ }
+
+ busy=true;
+ renderChat(mode);
+ const stream=$("chatMessages");
+ const thinking=document.createElement("div");
+ thinking.className="thinking-row";
+ thinking.innerHTML=`<div class="thinking-dots"><span></span><span></span><span></span></div><span>DevSense is thinking…</span>`;
+ stream.appendChild(thinking);
+ stream.scrollTop=stream.scrollHeight;
+
+ abortCtrl=new AbortController();
+ const timer=setTimeout(()=>abortCtrl?.abort(),60000);
+ let reply="";
+ try{
+  if(data.connectionMode==="backend"&&data.backendUrl.trim()){
+   reply=await callCustomBackend(mode,thread,thread.messages[thread.messages.length-1]?.text||"",atts,abortCtrl.signal);
+  }else if(data.geminiApiKey.trim()){
+   reply=await callGeminiAPI(mode,thread,atts,abortCtrl.signal);
+  }else{
+   reply=buildLocalFallback(mode);
+  }
+ }catch(err){
+  if(err.name==="AbortError")reply="_Generation stopped._";
+  else reply=`**Connection Issue**\n\nCould not reach Gemini AI: \`${err.message}\`\n\nOpen **Settings & Data** to check your API key or click **Fetch Available Models**.`;
+ }finally{
+  clearTimeout(timer);abortCtrl=null;busy=false;
+ }
+
+ thread.messages.push({id:id(),role:"assistant",text:reply,date:nowDate()});
+ thread.updatedAt=Date.now();
+ if(thread.messages.length>200)thread.messages.splice(0,thread.messages.length-200);
+ save();
+ renderChat(mode);
+
+ if(data.autoVoice&&data.voiceEnabled&&"speechSynthesis"in window&&!reply.startsWith("_Generation stopped")){
+  speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(stripMarkdownForSpeech(reply)));
+ }
+}
+
+/* ============== PROJECTS, KNOWLEDGE, PROGRESS, TEMPLATES ============== */
+function renderProjects(){
+ const project=data.projects.find(p=>p.id===data.activeProject)||data.projects[0];
+ $("zoneContent").innerHTML=`
+  <h3>Projects</h3>
+  <p>Keep every game in its own workspace. The active project can also be shared automatically with Game-Dev Coach.</p>
+  <div class="l2-card">
+   <div class="inline-row">
+    <div><span class="badge">${esc(project?.engine||"No engine")}</span><h3 style="margin:8px 0 4px">${esc(project?.name||"No project")}</h3></div>
+    <span class="muted">${project?.notes?.length||0} notes</span>
+   </div>
+   <p style="margin:4px 0 0">${esc(project?.description||"")}</p>
+  </div>
+  ${project?`
+   <form class="form-grid" id="projectNoteForm">
+    <textarea name="note" placeholder="Write a development note, mechanic idea, or bug log..." required></textarea>
+    <button type="submit" class="btn primary">Save Project Note</button>
+   </form>
+   <h3>Project Notes</h3>
+   ${project.notes.length?project.notes.map(n=>`<article class="item"><p>${esc(n.text)}</p><div class="muted">${esc(n.date)}</div><div class="actions">${actionBtn("Delete note","delete-note","danger",n.id)}</div></article>`).join(""):empty("No notes saved for this project yet.")}
+  `:empty("Create your first project below.")}
+  <h3>All Projects</h3>
+  <div class="l2-grid">${data.projects.map(p=>`
+   <div class="l2-card">
+    <strong>${esc(p.name)} ${p.id===data.activeProject?'<span class="badge">Active</span>':""}</strong>
+    <small>${esc(p.engine)}</small>
+    <div class="actions">${actionBtn("Open","switch-project","",p.id)} ${actionBtn("Delete","delete-project","danger",p.id)}</div>
+   </div>`).join("")}
+  </div>
+  <h3>Create New Project</h3>
+  <form class="form-grid" id="newProjectForm">
+   <input name="name" placeholder="Project name" required maxlength="70">
+   <input name="engine" placeholder="Engine / technology (e.g. Godot, Web, Three.js)">
+   <textarea name="description" placeholder="What is this project about?"></textarea>
+   <button type="submit" class="btn primary">Create Project</button>
+  </form>`;
+}
+
+function knowledgeItems(items){
+ return items.length?items.map(x=>`
+  <article class="item">
+   <div class="inline-row"><strong>${esc(x.title)}</strong><span class="badge">${esc(x.category)}</span></div>
+   <div class="bubble-body" style="margin-top:8px">${renderMarkdown(x.content)}</div>
+   <div class="muted" style="margin-top:6px">${esc(x.date)}</div>
+   <div class="actions">${actionBtn("Delete","delete-knowledge","danger",x.id)}</div>
+  </article>`).join(""):empty("Your knowledge library is empty. Save lessons here or straight from Game-Dev Coach replies.");
+}
+
+function renderKnowledge(){
+ $("zoneContent").innerHTML=`
+  <h3>Knowledge Base</h3>
+  <p>Save explanations, GDScript/JS snippets, debugging solutions, and architecture decisions.</p>
+  <form class="form-grid" id="knowledgeForm">
+   <input name="title" placeholder="Knowledge title" required maxlength="100">
+   <select name="category">
+    <option>Godot / GDScript</option><option>JavaScript / Web</option><option>Blender / 3D Assets</option>
+    <option>Game Mechanics</option><option>Debugging</option><option>General Development</option><option>Other</option>
+   </select>
+   <textarea name="content" placeholder="Write the explanation, solution, or code notes (Markdown supported)..." required></textarea>
+   <button type="submit" class="btn primary">Save to Knowledge Base</button>
+  </form>
+  <div class="inline-row"><h3>Saved Knowledge (${data.knowledge.length})</h3><input id="knowledgeSearch" class="search-input" style="max-width:240px" placeholder="Search entries..."></div>
+  <div id="knowledgeList">${knowledgeItems(data.knowledge)}</div>`;
+}
+
+function renderProgress(){
+ const done=data.milestones.filter(m=>m.done).length,total=data.milestones.length,pct=total?Math.round(done/total*100):0;
+ $("zoneContent").innerHTML=`
+  <h3>Development Progress</h3>
+  <p>Track planned, active, and completed milestones across your games.</p>
+  <div class="l2-card">
+   <div class="inline-row"><strong>${pct}% completed</strong><small>${done} / ${total} milestones</small></div>
+   <div class="progress-track"><span style="width:${pct}%"></span></div>
+  </div>
+  <form class="form-grid" id="milestoneForm">
+   <input name="title" placeholder="New milestone (e.g. Goalkeeper dive logic)" required maxlength="100">
+   <input name="project" placeholder="Related project (optional)">
+   <button type="submit" class="btn primary">Add Milestone</button>
+  </form>
+  <h3>Your Milestones</h3>
+  ${total?data.milestones.map(m=>`
+   <article class="item">
+    <div class="inline-row"><strong>${esc(m.title)}</strong><span class="badge">${m.done?"Completed":"In progress"}</span></div>
+    <p class="muted">${esc(m.project||"General")}</p>
+    <div class="actions">${actionBtn(m.done?"Mark incomplete":"Mark completed","toggle-milestone","",m.id)} ${actionBtn("Delete","delete-milestone","danger",m.id)}</div>
+   </article>`).join(""):empty("No milestones yet. Add your first development goal above.")}`;
+}
+
+function renderTemplates(){
+ const templates=[
+  ["Snake","A classic grid-based snake game starter blueprint.","JavaScript / HTML"],
+  ["Runner","An endless runner with obstacles, scoring, and restart logic.","Godot / GDScript"],
+  ["Shooter","A target and projectile game architecture.","Godot / GDScript"],
+  ["Animal Hunt","A wildlife exploration and tracking game concept.","Game design"],
+  ["Penalty Game","A penalty-kick game with striker, goalkeeper, and match states.","Godot / Web"]
+ ];
+ $("zoneContent").innerHTML=`
+  <h3>Game Templates</h3>
+  <p>Choose a starter blueprint to create a new project workspace.</p>
+  <div class="template-grid">${templates.map(t=>`
+   <div class="l2-card">
+    <strong>${esc(t[0])}</strong>
+    <p style="margin:6px 0">${esc(t[1])}</p>
+    <small>${esc(t[2])}</small>
+    <div class="actions"><button type="button" class="small-btn" data-action="use-template" data-template="${esc(t[0])}">Use template</button></div>
+   </div>`).join("")}
+  </div>`;
+}
+
+/* ============== SETTINGS & GEMINI API KEY PANEL ============== */
+function renderSettings(){
+ const known=GEMINI_MODELS.map(m=>m[0]);
+ const isCustom=data.geminiModel&&!known.includes(data.geminiModel);
+ $("zoneContent").innerHTML=`
+  <h3>Settings &amp; Data</h3>
+  <p>Configure your Gemini API key, AI model, creator profile, theme, voice, and JSON backups.</p>
+
+  <div class="settings-block" id="geminiKeySpot">
+   <h4>✦ Gemini API Key &amp; AI Connection</h4>
+   <p class="status-note">Paste your Google AI Studio <strong>Gemini API key</strong> here to power both <strong>Game-Dev Coach</strong> and <strong>AI Chat Zone</strong>. Your key stays saved in this browser's local storage. (For public hosting with other users, switch to a Custom Backend Proxy so your private key isn't in client code.)</p>
+
+   <div class="field">
+    <label for="connectionMode">AI Connection Mode</label>
+    <select class="control" id="connectionMode">
+     <option value="gemini" ${data.connectionMode==="gemini"?"selected":""}>Direct Gemini API (Recommended for personal use &amp; testing)</option>
+     <option value="backend" ${data.connectionMode==="backend"?"selected":""}>Custom Backend Proxy Server</option>
+    </select>
+   </div>
+
+   <div class="field">
+    <label for="geminiApiKey">Gemini API Key</label>
+    <div class="input-group">
+     <input class="control" id="geminiApiKey" type="password" autocomplete="off" placeholder="AIza..." value="${esc(data.geminiApiKey)}">
+     <button type="button" class="small-btn" data-action="toggle-key-vis">Show</button>
+    </div>
+   </div>
+
+   <div class="field">
+    <label for="geminiModelSelect">Gemini Model</label>
+    <select class="control" id="geminiModelSelect">
+     ${GEMINI_MODELS.map(m=>`<option value="${esc(m[0])}" ${data.geminiModel===m[0]?"selected":""}>${esc(m[1])}</option>`).join("")}
+     ${isCustom?`<option value="${esc(data.geminiModel)}" selected>${esc(data.geminiModel)} (Custom)</option>`:""}
+     <option value="__custom__">Enter custom model ID…</option>
+    </select>
+   </div>
+   <div class="field ${isCustom?"":"hidden"}" id="customModelWrap">
+    <label for="customModelInput">Custom Gemini Model ID</label>
+    <input class="control" id="customModelInput" placeholder="e.g. gemini-helium" value="${esc(data.geminiModel)}">
+   </div>
+
+   <div class="actions">
+    <button type="button" class="btn primary" data-action="save-gemini">Save Gemini Settings</button>
+    <button type="button" class="small-btn" data-action="test-gemini">Test Gemini Key</button>
+    <button type="button" class="small-btn" data-action="fetch-models">Fetch Available Models</button>
+   </div>
+   <div id="modelFetchResult" class="status-note"></div>
+
+   <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+   <div class="field">
+    <label for="backendUrl">Optional Custom Backend URL (used when Mode = Custom Backend)</label>
+    <input class="control" id="backendUrl" type="url" placeholder="https://your-server.example/api/chat" value="${esc(data.backendUrl)}">
+   </div>
+   <div class="field">
+    <label for="researchUrl">Optional Research Backend URL</label>
+    <input class="control" id="researchUrl" type="url" placeholder="https://your-server.example/api/research" value="${esc(data.researchUrl)}">
+   </div>
+   <div class="actions">
+    <button type="button" class="small-btn" data-action="save-backend">Save Backend URLs</button>
+    <button type="button" class="small-btn" data-action="test-backend">Test Backend</button>
+   </div>
+  </div>
+
+  <div class="settings-block">
+   <h4>Creator Profile</h4>
+   <div class="field"><label>Creator name</label><input class="control" id="settingsName" value="${esc(profile.name)}"></div>
+   <div class="field"><label>Experience level</label><select class="control" id="settingsLevel"><option ${profile.level==="Beginner"?"selected":""}>Beginner</option><option ${profile.level==="Intermediate"?"selected":""}>Intermediate</option><option ${profile.level==="Advanced"?"selected":""}>Advanced</option></select></div>
+   <button type="button" class="btn primary" data-action="save-settings-profile">Save Profile</button>
+  </div>
+
+  <div class="settings-block">
+   <h4>Appearance &amp; Voice</h4>
+   <div class="inline-row" style="margin-bottom:10px">
+    <span>Theme: <strong>${document.body.classList.contains("light")?"Light":"Dark"}</strong></span>
+    <button type="button" class="small-btn" data-action="toggle-theme">Switch Theme</button>
+   </div>
+   <label style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><input type="checkbox" id="voiceEnabled" ${data.voiceEnabled?"checked":""}> Enable speech playback controls</label>
+   <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="autoVoice" ${data.autoVoice?"checked":""}> Automatically speak new AI replies</label>
+   <div class="actions">
+    <button type="button" class="small-btn" data-action="test-voice">Test Voice</button>
+    <button type="button" class="small-btn" data-action="stop-voice">Stop Voice</button>
+   </div>
+  </div>
+
+  <div class="settings-block">
+   <h4>Data &amp; Backups</h4>
+   <p class="status-note">Export a JSON backup of your projects, chat threads, knowledge base, and milestones (API key is omitted for safety).</p>
+   <div class="actions">
+    <button type="button" class="btn primary" data-action="export">Export JSON Backup</button>
+    <button type="button" class="small-btn" data-action="import">Import JSON Backup</button>
+    <button type="button" class="small-btn danger" data-action="reset">Reset Workspace Data</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+   </div>
+  </div>`;
+}
+
+/* ============== BACKUP & RESTORE ============== */
+function exportBackup(){
+ const safeData={...data,geminiApiKey:""};
+ const backup={application:"DevSense",schemaVersion:3,exportedAt:new Date().toISOString(),profile,theme:document.body.classList.contains("light")?"light":"dark",workspace:safeData};
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download="DevSense_Backup.json";
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ notify("JSON backup exported.");
+}
+
+async function importBackup(file){
+ const backup=JSON.parse(await file.text());
+ if(!backup||backup.application!=="DevSense"||!backup.workspace||!Array.isArray(backup.workspace.projects))
+  throw new Error("This is not a valid DevSense backup.");
+ if(!confirm("Restore this backup? Current DevSense data will be replaced."))return;
+ undoSnapshot=JSON.stringify(data);
+ const preservedKey=data.geminiApiKey;
+ data={...defaults(),...backup.workspace,geminiApiKey:backup.workspace.geminiApiKey||preservedKey};
+ if(!Array.isArray(data.coachThreads)&&Array.isArray(backup.workspace.coachChats)&&backup.workspace.coachChats.length){
+  const t=makeThread("coach","Imported Coach Chat",backup.workspace.coachChats);
+  data.coachThreads=[t];data.activeCoachThreadId=t.id;
+ }
+ if(!Array.isArray(data.generalThreads)&&Array.isArray(backup.workspace.generalChats)&&backup.workspace.generalChats.length){
+  const t=makeThread("general","Imported AI Chat",backup.workspace.generalChats);
+  data.generalThreads=[t];data.activeGeneralThreadId=t.id;
+ }
+ if(backup.profile){profile={...profile,...backup.profile};saveProfile()}
+ if(backup.theme){localStorage.setItem(THEME,backup.theme);document.body.classList.toggle("light",backup.theme==="light")}
+ save();updateApiPill();renderZone(currentZone);
+ notify("Backup restored.",()=>{if(undoSnapshot){data=JSON.parse(undoSnapshot);save();renderZone(currentZone);notify("Restore undone.")}});
+}
+
+/* ============== GLOBAL EVENT LISTENERS ============== */
+$("getStarted").addEventListener("click",()=>{
+ if(safeRead(PROFILE,null))showWorkspace("dashboard");else showProfile("dashboard");
+});
+$("browseTemplates").addEventListener("click",()=>{
+ if(safeRead(PROFILE,null))showWorkspace("templates");else showProfile("templates");
+});
+$("resumeProject").addEventListener("click",()=>{
+ if(safeRead(PROFILE,null))showWorkspace("projects");else showProfile("projects");
+});
+$("backToWelcome").addEventListener("click",showWelcome);
+$("saveProfile").addEventListener("click",()=>{
+ profile={name:$("creatorName").value.trim()||"Creator",level:$("skillLevel").value};
+ saveProfile();showWorkspace(nextZone);
+});
+$("brandHome").addEventListener("click",showWelcome);
+$("backWorkspace").addEventListener("click",showDashboard);
+$("dashApiPill").addEventListener("click",()=>goZone("settings"));
+$("editProfile").addEventListener("click",()=>showProfile(currentZone==="dashboard"?"dashboard":currentZone));
+$("themeButton").addEventListener("click",()=>{
+ document.body.classList.toggle("light");
+ localStorage.setItem(THEME,document.body.classList.contains("light")?"light":"dark");
+ if(currentZone==="settings")renderSettings();
+});
+document.querySelectorAll(".nav-card").forEach(b=>b.addEventListener("click",()=>goZone(b.dataset.zone)));
+$("goTop").addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+$("goBottom").addEventListener("click",()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"}));
+
+$("zoneContent").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.target,fd=new FormData(form);
+ if(form.id==="newProjectForm"){
+  const p={id:id(),name:String(fd.get("name")||"").trim(),engine:String(fd.get("engine")||"").trim()||"Not specified",description:String(fd.get("description")||"").trim(),notes:[]};
+  if(!p.name)return;
+  data.projects.push(p);data.activeProject=p.id;save();renderProjects();notify("Project created.");
+ }
+ if(form.id==="projectNoteForm"){
+  const p=data.projects.find(x=>x.id===data.activeProject);if(!p)return;
+  const note=String(fd.get("note")||"").trim();if(!note)return;
+  p.notes.unshift({id:id(),text:note,date:nowDate()});save();renderProjects();notify("Project note saved.");
+ }
+ if(form.id==="knowledgeForm"){
+  const title=String(fd.get("title")||"").trim(),content=String(fd.get("content")||"").trim();
+  if(!title||!content)return;
+  data.knowledge.unshift({id:id(),title,category:String(fd.get("category")||"Other"),content,date:nowDate()});
+  save();renderKnowledge();notify("Knowledge entry saved.");
+ }
+ if(form.id==="milestoneForm"){
+  const title=String(fd.get("title")||"").trim();if(!title)return;
+  data.milestones.unshift({id:id(),title,project:String(fd.get("project")||"").trim(),done:false,date:nowDate()});
+  save();renderProgress();notify("Milestone added.");
+ }
+ if(form.id==="chatForm"){
+  const mode=form.dataset.mode,text=String(fd.get("message")||"").trim();
+  if(text||pendingAttachments.length)await sendChat(mode,text);
+ }
+});
+
+$("zoneContent").addEventListener("keydown",e=>{
+ if(e.target.id==="chatInput"&&e.key==="Enter"&&!e.shiftKey){
+  e.preventDefault();
+  $("chatForm")?.requestSubmit();
+ }
+});
+
+$("zoneContent").addEventListener("input",e=>{
+ if(e.target.id==="knowledgeSearch"){
+  const q=e.target.value.toLowerCase();
+  $("knowledgeList").innerHTML=knowledgeItems(data.knowledge.filter(x=>(x.title+" "+x.category+" "+x.content).toLowerCase().includes(q)));
+ }
+ if(e.target.id==="chatHistorySearch"){
+  chatSearchQuery=e.target.value;
+  const mode=currentZone==="coach"?"coach":"general";
+  const tl=$("threadList");
+  if(tl)tl.innerHTML=renderThreadSidebar(mode,ensureActiveThread(mode).id);
+ }
+ if(e.target.id==="chatInput")autoResizeTextarea(e.target);
+});
+
+$("zoneContent").addEventListener("paste",async e=>{
+ if(e.target.id!=="chatInput")return;
+ const items=Array.from(e.clipboardData?.items||[]);
+ const imgs=items.filter(it=>it.type&&it.type.startsWith("image/")).map(it=>it.getAsFile()).filter(Boolean);
+ if(imgs.length){e.preventDefault();await handleAttachedImages(imgs);}
+});
+
+$("zoneContent").addEventListener("change",async e=>{
+ if(e.target.id==="autoVoice"){data.autoVoice=e.target.checked;save()}
+ if(e.target.id==="voiceEnabled"){data.voiceEnabled=e.target.checked;save()}
+ if(e.target.id==="geminiModelSelect"){
+  $("customModelWrap")?.classList.toggle("hidden",e.target.value!=="__custom__");
+ }
+ if(e.target.id==="chatModelQuick"){
+  data.geminiModel=e.target.value;save();updateApiPill();
+  renderChat(currentZone==="coach"?"coach":"general");
+  notify("Switched model to "+data.geminiModel);
+ }
+ if(e.target.id==="chatImageInput"){
+  const files=Array.from(e.target.files||[]);
+  if(files.length)await handleAttachedImages(files);
+  e.target.value="";
+ }
+ if(e.target.id==="chatFileInput"){
+  const files=Array.from(e.target.files||[]);
+  if(files.length)await handleAttachedTextFiles(files);
+  e.target.value="";
+ }
+ if(e.target.id==="importFile"){
+  const file=e.target.files?.[0];
+  if(file){try{await importBackup(file)}catch(err){notify("Import failed: "+err.message)}e.target.value=""}
+ }
+});
+
+$("zoneContent").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-action]");
+ if(!b){
+  if(plusMenuOpen&&!e.target.closest("#plusMenu")){plusMenuOpen=false;$("plusMenu")?.classList.add("hidden");}
+  return;
+ }
+ const a=b.dataset.action,k=b.dataset.id,mode=b.dataset.mode||(currentZone==="coach"?"coach":"general");
+
+ if(a==="toggle-sidebar"){data.sidebarOpen=!data.sidebarOpen;save();$("geminiShell")?.classList.toggle("sidebar-collapsed",!data.sidebarOpen)}
+ if(a==="close-sidebar"){data.sidebarOpen=false;save();$("geminiShell")?.classList.add("sidebar-collapsed")}
+ if(a==="new-thread"){startNewThread(mode)}
+ if(a==="select-thread"){
+  setActiveThreadId(mode,k);
+  if(window.innerWidth<=860)data.sidebarOpen=false;
+  save();renderChat(mode);
+ }
+ if(a==="pin-thread"){
+  const t=getThreads(mode).find(x=>x.id===k);
+  if(t){t.pinned=!t.pinned;save();renderChat(mode)}
+ }
+ if(a==="rename-thread"){
+  const t=getThreads(mode).find(x=>x.id===k);
+  if(t){
+   const next=prompt("Rename conversation:",t.title);
+   if(next!==null&&next.trim()){t.title=next.trim().slice(0,60);save();renderChat(mode)}
+  }
+ }
+ if(a==="delete-thread"){
+  const list=getThreads(mode);
+  const idx=list.findIndex(x=>x.id===k);
+  if(idx!==-1&&confirm("Delete this conversation?")){
+   list.splice(idx,1);
+   if(getActiveThreadId(mode)===k)setActiveThreadId(mode,list[0]?.id||null);
+   save();renderChat(mode);notify("Conversation deleted.");
+  }
+ }
+
+ if(a==="toggle-plus"){
+  plusMenuOpen=!plusMenuOpen;
+  $("plusMenu")?.classList.toggle("hidden",!plusMenuOpen);
+ }
+ if(a==="pick-image"){$("chatImageInput")?.click()}
+ if(a==="pick-file"){$("chatFileInput")?.click()}
+ if(a==="remove-attach"){
+  pendingAttachments.splice(Number(b.dataset.index),1);
+  renderChat(mode);
+ }
+ if(a==="toggle-context"){data.useProjectContext=!data.useProjectContext;save();renderChat(mode)}
+ if(a==="open-settings"){goZone("settings")}
+ if(a==="quick-prompt"){await sendChat(mode,b.dataset.prompt||"")}
+ if(a==="stop-generation"){if(abortCtrl)abortCtrl.abort()}
+
+ if(a==="regen-msg"){
+  const t=ensureActiveThread(mode);
+  if(t.messages.length&&t.messages[t.messages.length-1].role==="assistant")t.messages.pop();
+  if(t.messages.length&&t.messages[t.messages.length-1].role==="user")await sendChat(mode,"",true);
+ }
+ if(a==="copy-msg"){
+  const m=ensureActiveThread(mode).messages[Number(b.dataset.index)];
+  if(m){try{await navigator.clipboard.writeText(m.text);notify("Message copied.")}catch(err){notify("Clipboard blocked. Copy manually.")}}
+ }
+ if(a==="copy-code"){
+  try{await navigator.clipboard.writeText(decodeURIComponent(b.dataset.code||""));notify("Code copied!")}catch(err){notify("Clipboard blocked.")}
+ }
+ if(a==="speak-msg"){
+  if(!data.voiceEnabled){notify("Speech is disabled in Settings.");return}
+  const m=ensureActiveThread(mode).messages[Number(b.dataset.index)];
+  if(m&&"speechSynthesis"in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(stripMarkdownForSpeech(m.text)))}
+ }
+ if(a==="save-knowledge"){
+  const t=ensureActiveThread(mode),m=t.messages[Number(b.dataset.index)];
+  if(m){
+   data.knowledge.unshift({id:id(),title:t.title||"Coach Insight",category:"Game Mechanics",content:m.text,date:nowDate()});
+   save();notify("Saved to Knowledge Base!");
+  }
+ }
+ if(a==="stop-voice"&&"speechSynthesis"in window){speechSynthesis.cancel();plusMenuOpen=false;$("plusMenu")?.classList.add("hidden")}
+
+ if(a==="switch-project"){data.activeProject=k;save();renderProjects()}
+ if(a==="delete-note"){
+  const p=data.projects.find(x=>x.id===data.activeProject);
+  if(p&&confirm("Delete this note?")){p.notes=p.notes.filter(n=>n.id!==k);save();renderProjects()}
+ }
+ if(a==="delete-project"){
+  if(data.projects.length<=1){notify("Keep at least one project.");return}
+  if(confirm("Delete this project and its notes?")){
+   data.projects=data.projects.filter(p=>p.id!==k);
+   if(data.activeProject===k)data.activeProject=data.projects[0].id;
+   save();renderProjects();
+  }
+ }
+ if(a==="delete-knowledge"&&confirm("Delete this knowledge entry?")){data.knowledge=data.knowledge.filter(x=>x.id!==k);save();renderKnowledge()}
+ if(a==="toggle-milestone"){const m=data.milestones.find(x=>x.id===k);if(m){m.done=!m.done;save();renderProgress()}}
+ if(a==="delete-milestone"&&confirm("Delete this milestone?")){data.milestones=data.milestones.filter(x=>x.id!==k);save();renderProgress()}
+
+ if(a==="toggle-theme"){$("themeButton").click()}
+ if(a==="test-voice"){
+  if("speechSynthesis"in window)speechSynthesis.speak(new SpeechSynthesisUtterance("Welcome to DevSense. Your AI workspace is ready."));
+  else notify("Speech is not supported in this browser.");
+ }
+ if(a==="save-settings-profile"){
+  profile={name:$("settingsName").value.trim()||"Creator",level:$("settingsLevel").value};
+  saveProfile();$("profileLabel").textContent=profile.name;$("welcomeTitle").textContent="Welcome back, "+profile.name+".";
+  notify("Profile saved.");renderSettings();
+ }
+ if(a==="toggle-key-vis"){
+  const inp=$("geminiApiKey");
+  if(inp){const show=inp.type==="password";inp.type=show?"text":"password";b.textContent=show?"Hide":"Show"}
+ }
+ if(a==="save-gemini"){
+  const sel=$("geminiModelSelect").value;
+  const model=sel==="__custom__"?($("customModelInput").value.trim()||"gemini-helium"):sel;
+  data.connectionMode=$("connectionMode").value;
+  data.geminiApiKey=$("geminiApiKey").value.trim();
+  data.geminiModel=model;
+  save();updateApiPill();
+  notify(data.geminiApiKey?"Gemini API settings saved!":"Settings saved (API key is empty).");
+  renderSettings();
+ }
+ if(a==="test-gemini"){
+  const key=($("geminiApiKey")?.value||data.geminiApiKey).trim();
+  const sel=$("geminiModelSelect")?.value||data.geminiModel;
+  const model=sel==="__custom__"?($("customModelInput")?.value.trim()||"gemini-helium"):sel;
+  if(!key){notify("Paste your Gemini API key first.");return}
+  const out=$("modelFetchResult");if(out)out.textContent="Testing Gemini API key with "+model+"…";
+  try{
+   const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{
+    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+    body:JSON.stringify({contents:[{role:"user",parts:[{text:"Reply with only: DevSense Gemini Connected."}]}]})
+   });
+   const j=await res.json().catch(()=>({}));
+   if(!res.ok)throw new Error(j?.error?.message||"HTTP "+res.status);
+   const txt=j?.candidates?.[0]?.content?.parts?.[0]?.text||"Success";
+   data.geminiApiKey=key;data.geminiModel=model;data.connectionMode="gemini";save();updateApiPill();
+   if(out)out.textContent="✓ Connected: "+txt.trim();
+   notify("Gemini API key verified!");
+  }catch(err){
+   if(out)out.textContent="✕ Test failed: "+err.message;
+   notify("Gemini test failed: "+err.message);
+  }
+ }
+ if(a==="fetch-models"){
+  const key=($("geminiApiKey")?.value||data.geminiApiKey).trim();
+  if(!key){notify("Enter your Gemini API key first to fetch models.");return}
+  const out=$("modelFetchResult");if(out)out.textContent="Fetching models from Gemini API…";
+  try{
+   const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",{headers:{"x-goog-api-key":key}});
+   const j=await res.json().catch(()=>({}));
+   if(!res.ok)throw new Error(j?.error?.message||"HTTP "+res.status);
+   const usable=(j.models||[]).filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes("generateContent")).map(m=>m.name.replace(/^models\//,""));
+   if(!usable.length)throw new Error("No generateContent models found for this key.");
+   const sel=$("geminiModelSelect");
+   if(sel){
+    sel.innerHTML=usable.map(m=>`<option value="${esc(m)}" ${m===data.geminiModel?"selected":""}>${esc(m)}</option>`).join("")+`<option value="__custom__">Enter custom model ID…</option>`;
+   }
+   if(out)out.textContent=`Loaded ${usable.length} available models. Select one above and click Save Gemini Settings.`;
+   notify(`Loaded ${usable.length} Gemini models.`);
+  }catch(err){
+   if(out)out.textContent="✕ Could not fetch models: "+err.message;
+   notify("Model fetch failed: "+err.message);
+  }
+ }
+ if(a==="save-backend"){
+  data.connectionMode=$("connectionMode")?.value||data.connectionMode;
+  data.backendUrl=$("backendUrl").value.trim();
+  data.researchUrl=$("researchUrl").value.trim();
+  save();updateApiPill();notify("Backend URLs saved.");renderSettings();
+ }
+ if(a==="test-backend"){
+  const url=($("backendUrl")?.value||data.backendUrl).trim();
+  if(!url){notify("Enter a backend URL first.");return}
+  try{
+   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({application:"DevSense",mode:"ping",message:"ping",history:[]})});
+   notify("Server responded with HTTP "+r.status);
+  }catch(err){notify("Could not reach server. Check URL and CORS settings.")}
+ }
+ if(a==="export")exportBackup();
+ if(a==="import")$("importFile").click();
+ if(a==="reset"&&confirm("Reset projects, knowledge, milestones, and chat histories? (Your Gemini API key will be kept unless cleared manually.)")){
+  undoSnapshot=JSON.stringify(data);
+  const keepKey=data.geminiApiKey,keepModel=data.geminiModel;
+  data={...defaults(),geminiApiKey:keepKey,geminiModel:keepModel};
+  save();updateApiPill();renderSettings();
+  notify("Workspace reset.",()=>{if(undoSnapshot){data=JSON.parse(undoSnapshot);save();updateApiPill();renderSettings();notify("Reset undone.")}});
+ }
+ if(a==="use-template"){
+  const name=b.dataset.template;
+  const p={id:id(),name:name+" Template",engine:"Template starter",description:"Created from the "+name+" template. Add your own mechanics and notes.",notes:[]};
+  data.projects.push(p);data.activeProject=p.id;save();goZone("projects");notify("Template project created.");
+ }
+});
+
+readInitial();
+showWelcome();
+})();
+</script>
+</body>
+</html>
