@@ -1,475 +1,306 @@
+const DEFAULT_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-4-hydrogen",
+  "gemini-helium",
+  "gemini-flash-latest"
+];
 
-"use strict";
+const RATE_LIMIT_CACHE = new Map();
 
-/**
- * DevSense 1.1 — Gemini backend
- * Deploy this file as: api/chat.js
- * Required Vercel environment variable: GEMINI_API_KEY
- * Optional environment variable: GEMINI_MODEL
- *
- * Request contract:
- * { application, mode, model, skillLevel, creator,
- *   systemInstruction, message, images:[{mimeType,base64}],
- *   history:[{role:"user"|"assistant",content}] }
- *
- * Response:
- * { reply, modelUsed, resetAt }
- */
+function setCors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+}
 
-const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-const MAX_TEXT_CHARS = 120000;
-const MAX_IMAGES = 4;
-const MAX_IMAGE_BASE64_CHARS = 8 * 1024 * 1024;
-const REQUEST_TIMEOUT_MS = 55000;
-const MAX_OUTPUT_TOKENS = 4096;
+function getApiKey() {
+  return process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
+}
 
-function getPacificParts(date) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Los_Angeles",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23"
-  }).formatToParts(date);
+function isCoolingDown(model) {
+  const until = RATE_LIMIT_CACHE.get(model);
+  if (!until) return false;
+  if (Date.now() > until) {
+    RATE_LIMIT_CACHE.delete(model);
+    return false;
+  }
+  return true;
+}
 
-  const values = {};
+function markCooldown(model, ms = 60_000) {
+  RATE_LIMIT_CACHE.set(model, Date.now() + ms);
+}
 
-  for (const part of parts) {
-    if (part.type !== "literal") {
-      values[part.type] = Number(part.value);
-    }
+function resolveCandidateModels(body = {}) {
+  const verified = Array.isArray(process.env.GEMINI_MODELS)
+    ? DEFAULT_MODELS
+    : (process.env.GEMINI_ALLOWED_MODELS
+        ? process.env.GEMINI_ALLOWED_MODELS.split(",").map(s => s.trim()).filter(Boolean)
+        : DEFAULT_MODELS);
+
+  const routeMode = String(body.routeMode || "auto").toLowerCase();
+  const requestedModel = String(body.model || "").trim();
+  const msg = String(body.message || "").toLowerCase();
+  const hasImages = Array.isArray(body.images) && body.images.length > 0;
+
+  const isComplex =
+    hasImages ||
+    /\b(code|debug|shader|godot|script|sql|regex|algorithm|proof|integral|derivative|physics|chemistry|calculate|solve|blueprint)\b/.test(msg);
+
+  let order;
+  if (routeMode === "manual" && requestedModel) {
+    order = [requestedModel, ...verified.filter(m => m !== requestedModel)];
+  } else if (routeMode === "fast") {
+    order = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest", ...verified];
+  } else if (routeMode === "deep") {
+    order = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+  } else {
+    // auto
+    order = isComplex
+      ? ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"]
+      : ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest", "gemini-helium"];
   }
 
-  return values;
+  return [...new Set(order.filter(Boolean))];
 }
 
-// Finds the next midnight in Pacific time, accounting for PST/PDT.
-function getNextResetISO() {
-  const now = new Date();
-  const p = getPacificParts(now);
-  const nextDay = new Date(
-    Date.UTC(p.year, p.month - 1, p.day + 1)
-  );
-
-  const target = {
-    year: nextDay.getUTCFullYear(),
-    month: nextDay.getUTCMonth() + 1,
-    day: nextDay.getUTCDate(),
-    hour: 0,
-    minute: 0,
-    second: 0
-  };
-
-  let guess = Date.UTC(
-    target.year,
-    target.month - 1,
-    target.day,
-    0, 0, 0
-  );
-
-  for (let i = 0; i < 3; i++) {
-    const atGuess = getPacificParts(new Date(guess));
-
-    const representedAsUtc = Date.UTC(
-      atGuess.year,
-      atGuess.month - 1,
-      atGuess.day,
-      atGuess.hour,
-      atGuess.minute,
-      atGuess.second
-    );
-
-    const targetAsUtc = Date.UTC(
-      target.year,
-      target.month - 1,
-      target.day,
-      target.hour,
-      target.minute,
-      target.second
-    );
-
-    guess += targetAsUtc - representedAsUtc;
-  }
-
-  return new Date(guess).toISOString();
-}
-
-function send(res, status, payload) {
-  return res.status(status).json(payload);
-}
-
-function safeString(value, maxLength = MAX_TEXT_CHARS) {
-  if (typeof value !== "string") return "";
-  return value.slice(0, maxLength);
-}
-
-function normalizeHistory(body) {
-  const source =
-    Array.isArray(body.history) && body.history.length
-      ? body.history
-      : [{
-          role: "user",
-          content: safeString(body.message || "Hello")
-        }];
-
+function buildContents(body = {}) {
   const contents = [];
+  const history = Array.isArray(body.history) ? body.history.slice(-10) : [];
 
-  for (const item of source) {
-    if (!item || typeof item !== "object") continue;
+  for (let i = 0; i < history.length; i++) {
+    const item = history[i];
+    if (!item || !item.content) continue;
+    const role = item.role === "assistant" ? "model" : "user";
+    const parts = [{ text: String(item.content).slice(0, 20000) }];
 
-    const role =
-      item.role === "assistant" || item.role === "model"
-        ? "model"
-        : "user";
-
-    const content = safeString(
-      item.content || item.text || " "
-    );
-
-    const part = { text: content || " " };
-    const previous = contents[contents.length - 1];
-
-    // Merge adjacent messages with the same role.
-    if (previous && previous.role === role) {
-      previous.parts.push(part);
-    } else {
-      contents.push({
-        role,
-        parts: [part]
-      });
+    // Attach images only to the final user turn so we don't resend old base64 blobs
+    if (i === history.length - 1 && role === "user" && Array.isArray(body.images)) {
+      for (const img of body.images.slice(0, 3)) {
+        if (img && img.base64 && img.mimeType) {
+          parts.push({
+            inlineData: {
+              mimeType: String(img.mimeType),
+              data: String(img.base64)
+            }
+          });
+        }
+      }
     }
+    contents.push({ role, parts });
   }
 
-  // Gemini requires the first turn to be from the user.
-  while (contents.length && contents[0].role !== "user") {
-    contents.shift();
+  if (!contents.length) {
+    const parts = [{ text: String(body.message || "Hello").slice(0, 20000) }];
+    if (Array.isArray(body.images)) {
+      for (const img of body.images.slice(0, 3)) {
+        if (img && img.base64 && img.mimeType) {
+          parts.push({
+            inlineData: {
+              mimeType: String(img.mimeType),
+              data: String(img.base64)
+            }
+          });
+        }
+      }
+    }
+    contents.push({ role: "user", parts });
   }
 
   return contents;
 }
 
-function attachImages(contents, images) {
-  if (!contents.length || !Array.isArray(images)) return;
-
-  let lastUser = -1;
-
-  for (let i = contents.length - 1; i >= 0; i--) {
-    if (contents[i].role === "user") {
-      lastUser = i;
-      break;
+function parseGeminiError(status, rawText) {
+  let message = rawText || `Gemini error (${status})`;
+  let resetAt = null;
+  try {
+    const parsed = JSON.parse(rawText);
+    message = parsed?.error?.message || message;
+    const retryInfo = (parsed?.error?.details || []).find(d => d.retryDelay);
+    if (retryInfo?.retryDelay) {
+      const secs = parseInt(String(retryInfo.retryDelay).replace(/\D/g, ""), 10);
+      if (!Number.isNaN(secs)) resetAt = new Date(Date.now() + secs * 1000).toISOString();
     }
+  } catch (_) {}
+  return { message, resetAt };
+}
+
+async function callGemini({ apiKey, model, contents, systemInstruction, stream }) {
+  const endpoint = stream ? "streamGenerateContent?alt=sse" : "generateContent";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${endpoint}`;
+
+  const payload = {
+    contents,
+    generationConfig: {
+      temperature: 0.7,
+      maxOutputTokens: 2048
+    }
+  };
+
+  if (systemInstruction) {
+    payload.systemInstruction = {
+      parts: [{ text: String(systemInstruction).slice(0, 12000) }]
+    };
   }
 
-  if (lastUser < 0) return;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    },
+    body: JSON.stringify(payload)
+  });
 
-  let added = 0;
-
-  for (const image of images) {
-    if (added >= MAX_IMAGES) break;
-    if (!image || typeof image !== "object") continue;
-
-    const mimeType = safeString(image.mimeType, 100);
-    const base64 = safeString(
-      image.base64,
-      MAX_IMAGE_BASE64_CHARS
-    );
-
-    if (
-      !/^image\/(png|jpeg|jpg|webp|gif)$/i.test(mimeType) ||
-      !base64
-    ) {
-      continue;
-    }
-
-    contents[lastUser].parts.push({
-      inline_data: {
-        mime_type: mimeType
-          .toLowerCase()
-          .replace("image/jpg", "image/jpeg"),
-        data: base64.replace(
-          /^data:image\/[a-z0-9.+-]+;base64,/i,
-          ""
-        )
-      }
-    });
-
-    added++;
-  }
+  return res;
 }
 
-function getGoogleErrorMessage(data, fallback) {
-  return safeString(
-    data && data.error && data.error.message,
-    1200
-  ) || fallback;
+function writeSse(res, obj) {
+  res.write(`data: ${JSON.stringify(obj)}\n\n`);
 }
 
-function isDailyQuotaError(data, message) {
-  const text = (
-    `${message || ""} ${JSON.stringify(data || {})}`
-  ).toLowerCase();
-
-  return /per.?day|daily|requestsperday|generate_content_free_tier_requests|quota.?exceeded.*day|day.*quota/.test(text);
-}
-
-module.exports = async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
-  );
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type"
-  );
-  res.setHeader("Cache-Control", "no-store");
+export default async function handler(req, res) {
+  setCors(res);
 
   if (req.method === "OPTIONS") {
-    return res.status(204).end();
+    return res.status(200).end();
   }
 
-  const resetAt = getNextResetISO();
-
   if (req.method === "GET") {
-    return send(res, 200, {
+    const availableModels = (process.env.GEMINI_ALLOWED_MODELS
+      ? process.env.GEMINI_ALLOWED_MODELS.split(",").map(s => s.trim()).filter(Boolean)
+      : DEFAULT_MODELS);
+    return res.status(200).json({
       ok: true,
-      status: "DevSense Cloud AI is running.",
-      resetAt
+      configured: Boolean(getApiKey()),
+      availableModels
     });
   }
 
   if (req.method !== "POST") {
-    return send(res, 405, {
-      code: "METHOD_NOT_ALLOWED",
-      error: "Method not allowed.",
-      resetAt
-    });
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const apiKey = safeString(
-    process.env.GEMINI_API_KEY || "",
-    500
-  ).trim();
-
+  const apiKey = getApiKey();
   if (!apiKey) {
-    return send(res, 503, {
-      code: "MISSING_API_KEY",
-      error: "DevSense AI is not configured yet. Please try again later.",
-      resetAt
+    return res.status(500).json({
+      error: "GEMINI_API_KEY is not configured in Vercel environment variables."
     });
   }
 
-  let body;
-
-  try {
-    body =
-      typeof req.body === "string"
-        ? JSON.parse(req.body)
-        : (req.body || {});
-
-    if (
-      !body ||
-      typeof body !== "object" ||
-      Array.isArray(body)
-    ) {
-      throw new Error("Invalid request body");
-    }
-  } catch (_) {
-    return send(res, 400, {
-      code: "INVALID_REQUEST",
-      error: "The chat request was not valid JSON.",
-      resetAt
-    });
+  let body = req.body;
+  if (typeof body === "string") {
+    try { body = JSON.parse(body); } catch (_) { body = {}; }
   }
+  body = body && typeof body === "object" ? body : {};
 
-  if (body.mode === "ping") {
-    return send(res, 200, {
-      ok: true,
-      reply: "DevSense Cloud AI Connected!",
-      resetAt
-    });
-  }
+  const contents = buildContents(body);
+  const systemInstruction = body.systemInstruction || "";
+  const wantStream = body.stream !== false;
+  const candidates = resolveCandidateModels(body);
 
-  const model = safeString(
-    body.model ||
-    process.env.GEMINI_MODEL ||
-    DEFAULT_MODEL,
-    120
-  ).trim();
+  let chosenModel = null;
+  let switchedFrom = null;
+  let routeNote = "";
+  let upstreamRes = null;
+  let lastError = { status: 503, message: "No model responded", resetAt: null };
 
-  if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
-    return send(res, 400, {
-      code: "INVALID_MODEL",
-      error: "The selected Gemini model ID is not valid.",
-      resetAt
-    });
-  }
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    if (i > 0 && isCoolingDown(model)) continue;
 
-  const contents = normalizeHistory(body);
-
-  if (!contents.length) {
-    return send(res, 400, {
-      code: "EMPTY_MESSAGE",
-      error: "Please enter a message and try again.",
-      resetAt
-    });
-  }
-
-  attachImages(contents, body.images);
-
-  const systemInstruction = safeString(
-    body.systemInstruction ||
-    "You are DevSense AI. Be helpful, accurate, and clear.",
-    30000
-  );
-
-  const controller = new AbortController();
-
-  const timeout = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS
-  );
-
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          system_instruction: {
-            parts: [{ text: systemInstruction }]
-          },
-          generationConfig: {
-            maxOutputTokens: MAX_OUTPUT_TOKENS,
-            temperature: 0.7
-          },
-          contents
-        }),
-        signal: controller.signal
+    const r = await callGemini({ apiKey, model, contents, systemInstruction, stream: wantStream });
+    if (r.ok) {
+      chosenModel = model;
+      upstreamRes = r;
+      if (i > 0) {
+        switchedFrom = candidates[0];
+        routeNote = `Switched from ${candidates[0]} to ${model} for reliability.`;
       }
-    );
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      const googleMessage = getGoogleErrorMessage(
-        data,
-        "Gemini could not complete this request."
-      );
-
-      if (response.status === 429) {
-        const daily = isDailyQuotaError(
-          data,
-          googleMessage
-        );
-
-        return send(res, 429, {
-          code: daily
-            ? "QUOTA_EXCEEDED"
-            : "RATE_LIMITED",
-          error: daily
-            ? "The daily Gemini usage limit has been reached. Please try again after the reset time."
-            : "Gemini is receiving too many requests right now. Please wait a little and try again.",
-          resetAt
-        });
-      }
-
-      if (response.status === 404) {
-        return send(res, 400, {
-          code: "MODEL_NOT_FOUND",
-          error: `The selected Gemini model (${model}) was not found or is unavailable to this API key. Choose another available model in Settings & Data.`,
-          resetAt
-        });
-      }
-
-      if (response.status === 400) {
-        return send(res, 400, {
-          code: "INVALID_REQUEST_TO_GEMINI",
-          error: "Gemini rejected this request. Check the selected model and the message or attachment, then try again.",
-          resetAt
-        });
-      }
-
-      if (
-        response.status === 401 ||
-        response.status === 403
-      ) {
-        return send(res, 503, {
-          code: "GEMINI_ACCESS_ERROR",
-          error: "DevSense could not access the selected Gemini model. Check the API key, project permissions, and model availability in Google AI Studio.",
-          resetAt
-        });
-      }
-
-      return send(res, 503, {
-        code: "SERVICE_BUSY",
-        error: "DevSense AI is temporarily unavailable. Please wait a moment and try again.",
-        resetAt
-      });
+      break;
     }
 
-    const reply = (
-      data &&
-      data.candidates &&
-      data.candidates[0] &&
-      data.candidates[0].content &&
-      Array.isArray(data.candidates[0].content.parts)
-    )
-      ? data.candidates[0].content.parts
-          .map(part =>
-            typeof part.text === "string"
-              ? part.text
-              : ""
-          )
-          .join("")
-          .trim()
-      : "";
+    const rawErr = await r.text().catch(() => "");
+    const parsedErr = parseGeminiError(r.status, rawErr);
+    lastError = { status: r.status, ...parsedErr };
 
-    if (!reply) {
-      const finishReason =
-        data &&
-        data.candidates &&
-        data.candidates[0] &&
-        data.candidates[0].finishReason;
-
-      return send(res, 502, {
-        code: "EMPTY_MODEL_RESPONSE",
-        error: finishReason === "SAFETY"
-          ? "Gemini could not provide a response to that request. Please rephrase it and try again."
-          : "Gemini returned an empty response. Please try again.",
-        resetAt
-      });
+    if (r.status === 429) {
+      markCooldown(model, 60_000);
+      continue;
     }
+    if (r.status === 404 || r.status === 400 || r.status === 503) {
+      continue;
+    }
+    break;
+  }
 
-    return send(res, 200, {
+  if (!upstreamRes || !chosenModel) {
+    const isQuota = lastError.status === 429;
+    return res.status(isQuota ? 429 : (lastError.status || 502)).json({
+      error: lastError.message || "AI service unavailable",
+      code: isQuota ? "QUOTA_EXCEEDED" : "UPSTREAM_ERROR",
+      resetAt: lastError.resetAt
+    });
+  }
+
+  if (!wantStream) {
+    const json = await upstreamRes.json().catch(() => ({}));
+    const reply = (json?.candidates?.[0]?.content?.parts || [])
+      .map(p => p.text || "")
+      .join("");
+    return res.status(200).json({
       reply,
-      modelUsed: model,
-      resetAt
+      modelUsed: chosenModel,
+      switchedFrom,
+      routeNote
     });
-
-  } catch (error) {
-    if (error && error.name === "AbortError") {
-      return send(res, 504, {
-        code: "REQUEST_TIMEOUT",
-        error: "DevSense took too long to receive a reply. Your message is saved; please try again.",
-        resetAt
-      });
-    }
-
-    return send(res, 503, {
-      code: "NETWORK_ERROR",
-      error: "DevSense could not reach Gemini right now. Check your connection and try again.",
-      resetAt
-    });
-
-  } finally {
-    clearTimeout(timeout);
   }
-};
+
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache, no-transform",
+    "Connection": "keep-alive"
+  });
+
+  writeSse(res, {
+    type: "meta",
+    modelUsed: chosenModel,
+    switchedFrom,
+    routeNote
+  });
+
+  const reader = upstreamRes.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === "[DONE]") continue;
+        try {
+          const parsed = JSON.parse(payload);
+          const chunkText = (parsed?.candidates?.[0]?.content?.parts || [])
+            .map(p => p.text || "")
+            .join("");
+          if (chunkText) {
+            writeSse(res, { type: "chunk", text: chunkText });
+          }
+        } catch (_) {}
+      }
+    }
+  } catch (err) {
+    writeSse(res, { type: "error", error: err?.message || "Stream interrupted" });
+  } finally {
+    res.end();
+  }
+}
