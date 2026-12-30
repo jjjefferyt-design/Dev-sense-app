@@ -1,4 +1,4 @@
-const DEFAULT_MODELS = [
+const CANDIDATE_POOL = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
   "gemini-4-hydrogen",
@@ -6,301 +6,331 @@ const DEFAULT_MODELS = [
   "gemini-flash-latest"
 ];
 
-const RATE_LIMIT_CACHE = new Map();
+let cachedModels = null;
+let cachedAt = 0;
 
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+function getNextResetISO() {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+  }).formatToParts(now);
+  const get = t => Number(parts.find(p => p.type === t)?.value || 0);
+  const ptAsUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"), get("second"));
+  const offsetMs = ptAsUtc - now.getTime();
+  const ptTomorrow = Date.UTC(get("year"), get("month") - 1, get("day") + 1, 0, 0, 0);
+  return new Date(ptTomorrow - offsetMs).toISOString();
 }
 
-function getApiKey() {
-  return process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
+async function getVerifiedModels(apiKey, useCache) {
+  if (useCache && cachedModels && Date.now() - cachedAt < 600000) return cachedModels;
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
+      headers: { "x-goog-api-key": apiKey }
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return CANDIDATE_POOL;
+    const list = (j.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+      .map(m => String(m.name || "").replace(/^models\//, ""))
+      .filter(Boolean);
+    if (list.length) {
+      if (useCache) { cachedModels = list; cachedAt = Date.now(); }
+      return list;
+    }
+  } catch (e) {}
+  return CANDIDATE_POOL;
 }
 
-function isCoolingDown(model) {
-  const until = RATE_LIMIT_CACHE.get(model);
-  if (!until) return false;
-  if (Date.now() > until) {
-    RATE_LIMIT_CACHE.delete(model);
-    return false;
+function isComplexPrompt(text, mode, hasImages, hasUrl) {
+  if (hasImages || hasUrl || mode === "coach") return true;
+  if (String(text || "").length > 260) return true;
+  return /\b(code|html|css|javascript|gdscript|godot|python|solve|equation|fraction|sqrt|algebra|calculus|debug|error|algorithm|architecture|physics|three\.js|blueprint)\b/i.test(text || "");
+}
+
+function buildRoutePlan(routeMode, manualModel, verified, complex) {
+  const verifiedSet = new Set(verified);
+  const knownFree = CANDIDATE_POOL.filter(m => verifiedSet.has(m));
+  const pool = knownFree.length ? knownFree : CANDIDATE_POOL;
+  const flashFirst = pool.filter(m => /flash-lite|3\.8-flash|flash-latest/i.test(m));
+  const fastPrimary = flashFirst[0] || pool[0];
+
+  if (routeMode === "manual" && manualModel && verifiedSet.has(manualModel)) {
+    return {
+      primary: manualModel,
+      fallback: manualModel === fastPrimary ? null : fastPrimary,
+      reason: "Manual selection"
+    };
   }
-  return true;
-}
-
-function markCooldown(model, ms = 60_000) {
-  RATE_LIMIT_CACHE.set(model, Date.now() + ms);
-}
-
-function resolveCandidateModels(body = {}) {
-  const verified = Array.isArray(process.env.GEMINI_MODELS)
-    ? DEFAULT_MODELS
-    : (process.env.GEMINI_ALLOWED_MODELS
-        ? process.env.GEMINI_ALLOWED_MODELS.split(",").map(s => s.trim()).filter(Boolean)
-        : DEFAULT_MODELS);
-
-  const routeMode = String(body.routeMode || "auto").toLowerCase();
-  const requestedModel = String(body.model || "").trim();
-  const msg = String(body.message || "").toLowerCase();
-  const hasImages = Array.isArray(body.images) && body.images.length > 0;
-
-  const isComplex =
-    hasImages ||
-    /\b(code|debug|shader|godot|script|sql|regex|algorithm|proof|integral|derivative|physics|chemistry|calculate|solve|blueprint)\b/.test(msg);
-
-  let order;
-  if (routeMode === "manual" && requestedModel) {
-    order = [requestedModel, ...verified.filter(m => m !== requestedModel)];
-  } else if (routeMode === "fast") {
-    order = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest", ...verified];
-  } else if (routeMode === "deep") {
-    order = ["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
-  } else {
-    // auto
-    order = isComplex
-      ? ["gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"]
-      : ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest", "gemini-helium"];
+  if (routeMode === "fast") {
+    return {
+      primary: fastPrimary,
+      fallback: pool.find(m => m !== fastPrimary) || null,
+      reason: "Fast Flash mode"
+    };
   }
-
-  return [...new Set(order.filter(Boolean))];
+  if (routeMode === "deep") {
+    const deepModel = verifiedSet.has("gemini-helium")
+      ? "gemini-helium"
+      : (pool.find(m => /hydrogen|3\.8-flash/i.test(m)) || fastPrimary);
+    return {
+      primary: deepModel,
+      fallback: deepModel === fastPrimary ? null : fastPrimary,
+      reason: "Helium reasoning mode"
+    };
+  }
+  if (complex && verifiedSet.has("gemini-helium")) {
+    return {
+      primary: "gemini-helium",
+      fallback: fastPrimary,
+      reason: "Auto-routed complex request to Helium"
+    };
+  }
+  return {
+    primary: fastPrimary,
+    fallback: pool.find(m => m !== fastPrimary) || null,
+    reason: "Auto-routed to Flash for speed"
+  };
 }
 
-function buildContents(body = {}) {
+function buildContents(rawHistory, message, images) {
+  const raw = (Array.isArray(rawHistory) && rawHistory.length
+    ? rawHistory
+    : [{ role: "user", content: message || "Hello" }]).slice(-10);
   const contents = [];
-  const history = Array.isArray(body.history) ? body.history.slice(-10) : [];
-
-  for (let i = 0; i < history.length; i++) {
-    const item = history[i];
-    if (!item || !item.content) continue;
-    const role = item.role === "assistant" ? "model" : "user";
-    const parts = [{ text: String(item.content).slice(0, 20000) }];
-
-    // Attach images only to the final user turn so we don't resend old base64 blobs
-    if (i === history.length - 1 && role === "user" && Array.isArray(body.images)) {
-      for (const img of body.images.slice(0, 3)) {
-        if (img && img.base64 && img.mimeType) {
-          parts.push({
-            inlineData: {
-              mimeType: String(img.mimeType),
-              data: String(img.base64)
-            }
-          });
+  for (let i = 0; i < raw.length; i++) {
+    const m = raw[i] || {};
+    const role = m.role === "assistant" ? "model" : "user";
+    const parts = [{ text: String(m.content || " ") }];
+    if (i === raw.length - 1 && role === "user" && Array.isArray(images)) {
+      for (const img of images.slice(0, 3)) {
+        if (img && img.base64 && img.mimeType && String(img.base64).length < 4500000) {
+          parts.push({ inline_data: { mime_type: String(img.mimeType), data: String(img.base64) } });
         }
       }
     }
-    contents.push({ role, parts });
-  }
-
-  if (!contents.length) {
-    const parts = [{ text: String(body.message || "Hello").slice(0, 20000) }];
-    if (Array.isArray(body.images)) {
-      for (const img of body.images.slice(0, 3)) {
-        if (img && img.base64 && img.mimeType) {
-          parts.push({
-            inlineData: {
-              mimeType: String(img.mimeType),
-              data: String(img.base64)
-            }
-          });
-        }
-      }
+    if (contents.length && contents[contents.length - 1].role === role) {
+      contents[contents.length - 1].parts.push(...parts);
+    } else {
+      contents.push({ role, parts });
     }
-    contents.push({ role: "user", parts });
   }
-
+  while (contents.length && contents[0].role !== "user") contents.shift();
   return contents;
 }
 
-function parseGeminiError(status, rawText) {
-  let message = rawText || `Gemini error (${status})`;
-  let resetAt = null;
-  try {
-    const parsed = JSON.parse(rawText);
-    message = parsed?.error?.message || message;
-    const retryInfo = (parsed?.error?.details || []).find(d => d.retryDelay);
-    if (retryInfo?.retryDelay) {
-      const secs = parseInt(String(retryInfo.retryDelay).replace(/\D/g, ""), 10);
-      if (!Number.isNaN(secs)) resetAt = new Date(Date.now() + secs * 1000).toISOString();
-    }
-  } catch (_) {}
-  return { message, resetAt };
-}
-
-async function callGemini({ apiKey, model, contents, systemInstruction, stream }) {
-  const endpoint = stream ? "streamGenerateContent?alt=sse" : "generateContent";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${endpoint}`;
-
+function buildPayload(model, systemInstruction, contents, complex, hasUrl, lowData) {
+  const genConfig = { maxOutputTokens: lowData ? 800 : (complex ? 2048 : 1100) };
+  if (/helium|3\.8-flash|4-hydrogen/i.test(model)) {
+    genConfig.thinkingConfig = { thinkingLevel: complex ? "low" : "minimal" };
+  }
   const payload = {
-    contents,
-    generationConfig: {
-      temperature: 0.7,
-      maxOutputTokens: 2048
-    }
+    system_instruction: { parts: [{ text: String(systemInstruction || "You are DevSense AI.") }] },
+    generationConfig: genConfig,
+    contents
   };
+  if (hasUrl) payload.tools = [{ url_context: {} }];
+  return payload;
+}
 
-  if (systemInstruction) {
-    payload.systemInstruction = {
-      parts: [{ text: String(systemInstruction).slice(0, 12000) }]
-    };
-  }
-
-  const res = await fetch(url, {
+async function callUpstream(apiKey, model, payload, stream, signal) {
+  const method = stream ? "streamGenerateContent?alt=sse" : "generateContent";
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:${method}`;
+  let r = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey
-    },
-    body: JSON.stringify(payload)
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify(payload),
+    signal
   });
-
-  return res;
-}
-
-function writeSse(res, obj) {
-  res.write(`data: ${JSON.stringify(obj)}\n\n`);
-}
-
-export default async function handler(req, res) {
-  setCors(res);
-
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
+  if (r.status === 400 && (payload.tools || payload.generationConfig?.thinkingConfig)) {
+    const cleanPayload = {
+      ...payload,
+      generationConfig: { maxOutputTokens: payload.generationConfig.maxOutputTokens }
+    };
+    delete cleanPayload.tools;
+    r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify(cleanPayload),
+      signal
+    });
   }
+  return r;
+}
+
+function extractUrlSources(candidate) {
+  const meta = candidate?.urlContextMetadata?.urlMetadata || candidate?.url_context_metadata?.url_metadata || [];
+  if (!Array.isArray(meta)) return [];
+  return meta.map(u => ({
+    url: u.retrievedUrl || u.retrieved_url || "",
+    status: u.urlRetrievalStatus || u.url_retrieval_status || ""
+  })).filter(u => u.url);
+}
+
+function nextSseSplit(buf) {
+  const crlf = buf.indexOf("\r\n\r\n");
+  const lf = buf.indexOf("\n\n");
+  if (crlf === -1 && lf === -1) return null;
+  if (crlf !== -1 && (lf === -1 || crlf < lf)) return { index: crlf, step: 4 };
+  return { index: lf, step: 2 };
+}
+
+module.exports = async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-personal-key");
+
+  if (req.method === "OPTIONS") return res.status(204).end();
+
+  const resetAt = getNextResetISO();
+  const personalKey = String(req.headers["x-personal-key"] || "").trim();
+  const apiKey = personalKey || String(process.env.GEMINI_API_KEY || "").trim();
 
   if (req.method === "GET") {
-    const availableModels = (process.env.GEMINI_ALLOWED_MODELS
-      ? process.env.GEMINI_ALLOWED_MODELS.split(",").map(s => s.trim()).filter(Boolean)
-      : DEFAULT_MODELS);
+    const verified = apiKey ? await getVerifiedModels(apiKey, !personalKey) : [];
+    const usable = CANDIDATE_POOL.filter(m => verified.includes(m));
     return res.status(200).json({
       ok: true,
-      configured: Boolean(getApiKey()),
-      availableModels
+      status: "DevSense v1.2 AI router ready.",
+      availableModels: usable.length ? usable : verified.slice(0, 8),
+      resetAt
     });
   }
-
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const apiKey = getApiKey();
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed." });
   if (!apiKey) {
-    return res.status(500).json({
-      error: "GEMINI_API_KEY is not configured in Vercel environment variables."
+    return res.status(503).json({
+      error: "DevSense AI is temporarily unavailable. Please try again shortly.",
+      resetAt
     });
   }
 
-  let body = req.body;
-  if (typeof body === "string") {
-    try { body = JSON.parse(body); } catch (_) { body = {}; }
-  }
-  body = body && typeof body === "object" ? body : {};
-
-  const contents = buildContents(body);
-  const systemInstruction = body.systemInstruction || "";
-  const wantStream = body.stream !== false;
-  const candidates = resolveCandidateModels(body);
-
-  let chosenModel = null;
-  let switchedFrom = null;
-  let routeNote = "";
-  let upstreamRes = null;
-  let lastError = { status: 503, message: "No model responded", resetAt: null };
-
-  for (let i = 0; i < candidates.length; i++) {
-    const model = candidates[i];
-    if (i > 0 && isCoolingDown(model)) continue;
-
-    const r = await callGemini({ apiKey, model, contents, systemInstruction, stream: wantStream });
-    if (r.ok) {
-      chosenModel = model;
-      upstreamRes = r;
-      if (i > 0) {
-        switchedFrom = candidates[0];
-        routeNote = `Switched from ${candidates[0]} to ${model} for reliability.`;
-      }
-      break;
-    }
-
-    const rawErr = await r.text().catch(() => "");
-    const parsedErr = parseGeminiError(r.status, rawErr);
-    lastError = { status: r.status, ...parsedErr };
-
-    if (r.status === 429) {
-      markCooldown(model, 60_000);
-      continue;
-    }
-    if (r.status === 404 || r.status === 400 || r.status === 503) {
-      continue;
-    }
-    break;
+  let body;
+  try {
+    body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {});
+  } catch (e) {
+    return res.status(400).json({ error: "Invalid JSON request body.", resetAt });
   }
 
-  if (!upstreamRes || !chosenModel) {
-    const isQuota = lastError.status === 429;
-    return res.status(isQuota ? 429 : (lastError.status || 502)).json({
-      error: lastError.message || "AI service unavailable",
-      code: isQuota ? "QUOTA_EXCEEDED" : "UPSTREAM_ERROR",
-      resetAt: lastError.resetAt
-    });
-  }
-
-  if (!wantStream) {
-    const json = await upstreamRes.json().catch(() => ({}));
-    const reply = (json?.candidates?.[0]?.content?.parts || [])
-      .map(p => p.text || "")
-      .join("");
-    return res.status(200).json({
-      reply,
-      modelUsed: chosenModel,
-      switchedFrom,
-      routeNote
-    });
-  }
-
-  res.writeHead(200, {
-    "Content-Type": "text/event-stream; charset=utf-8",
-    "Cache-Control": "no-cache, no-transform",
-    "Connection": "keep-alive"
-  });
-
-  writeSse(res, {
-    type: "meta",
-    modelUsed: chosenModel,
-    switchedFrom,
-    routeNote
-  });
-
-  const reader = upstreamRes.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
+  const upstreamCtrl = new AbortController();
+  const timeout = setTimeout(() => upstreamCtrl.abort(), 35000);
+  res.on("close", () => { if (!res.writableEnded) upstreamCtrl.abort(); });
 
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+    const verified = await getVerifiedModels(apiKey, !personalKey);
+    const usable = CANDIDATE_POOL.filter(m => verified.includes(m));
 
-      const lines = buffer.split(/\r?\n/);
-      buffer = lines.pop() || "";
+    if (body.mode === "ping") {
+      return res.status(200).json({
+        ok: true,
+        reply: "DevSense v1.2 Cloud AI Connected!",
+        availableModels: usable.length ? usable : verified.slice(0, 8),
+        resetAt
+      });
+    }
 
-      for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
-        const payload = line.slice(5).trim();
-        if (!payload || payload === "[DONE]") continue;
+    const wantStream = body.stream !== false;
+    const message = String(body.message || "");
+    const hasImages = Array.isArray(body.images) && body.images.length > 0;
+    const hasUrl = /https?:\/\/[^\s<>"]+/i.test(message);
+    const complex = isComplexPrompt(message, body.mode, hasImages, hasUrl);
+    const contents = buildContents(body.history, message, body.images);
+    const plan = buildRoutePlan(body.routeMode || "auto", body.model, verified, complex);
+
+    let activeModel = plan.primary;
+    let switchedFrom = null;
+    let routeNote = plan.reason;
+
+    let payload = buildPayload(activeModel, body.systemInstruction, contents, complex, hasUrl, !!body.lowData);
+    let upstream = await callUpstream(apiKey, activeModel, payload, wantStream, upstreamCtrl.signal);
+
+    if (!upstream.ok && (upstream.status === 429 || upstream.status === 503 || upstream.status === 404) && plan.fallback) {
+      switchedFrom = activeModel;
+      activeModel = plan.fallback;
+      routeNote = upstream.status === 429
+        ? `Switched from ${switchedFrom} to ${activeModel} due to free-tier demand.`
+        : `Switched from ${switchedFrom} to ${activeModel} for availability.`;
+      payload = buildPayload(activeModel, body.systemInstruction, contents, complex, hasUrl, !!body.lowData);
+      upstream = await callUpstream(apiKey, activeModel, payload, wantStream, upstreamCtrl.signal);
+    }
+
+    if (!upstream.ok) {
+      if (upstream.status === 429) {
+        return res.status(429).json({ code: "QUOTA_EXCEEDED", resetAt, error: "Shared free AI limit reached for now." });
+      }
+      return res.status(503).json({
+        code: "SERVICE_BUSY",
+        resetAt,
+        error: "DevSense AI is busy right now. Please try again in a moment."
+      });
+    }
+
+    if (!wantStream) {
+      const data = await upstream.json().catch(() => ({}));
+      const candidate = data?.candidates?.[0];
+      const reply = candidate?.content?.parts?.filter(p => !p.thought).map(p => p.text || "").join("").trim() || "";
+      if (!reply) {
+        return res.status(503).json({ code: "SERVICE_BUSY", resetAt, error: "No response received. Please try again." });
+      }
+      return res.status(200).json({
+        reply,
+        modelUsed: activeModel,
+        switchedFrom,
+        routeNote,
+        urlSources: extractUrlSources(candidate),
+        resetAt
+      });
+    }
+
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    if (typeof res.flushHeaders === "function") res.flushHeaders();
+
+    res.write(`data: ${JSON.stringify({ type: "meta", modelUsed: activeModel, switchedFrom, routeNote, resetAt })}\n\n`);
+
+    const decoder = new TextDecoder();
+    let sseBuffer = "";
+    let lastUrlSources = [];
+
+    for await (const rawChunk of upstream.body) {
+      sseBuffer += decoder.decode(rawChunk, { stream: true });
+      let split;
+      while ((split = nextSseSplit(sseBuffer)) !== null) {
+        const block = sseBuffer.slice(0, split.index);
+        sseBuffer = sseBuffer.slice(split.index + split.step);
+
+        const dataLines = block.split(/\r?\n/).filter(l => l.startsWith("data:")).map(l => l.slice(5).trim());
+        if (!dataLines.length) continue;
+        const jsonStr = dataLines.join("\n");
+        if (!jsonStr || jsonStr === "[DONE]") continue;
+
         try {
-          const parsed = JSON.parse(payload);
-          const chunkText = (parsed?.candidates?.[0]?.content?.parts || [])
-            .map(p => p.text || "")
-            .join("");
-          if (chunkText) {
-            writeSse(res, { type: "chunk", text: chunkText });
-          }
-        } catch (_) {}
+          const parsed = JSON.parse(jsonStr);
+          const candidate = parsed?.candidates?.[0];
+          const srcs = extractUrlSources(candidate);
+          if (srcs.length) lastUrlSources = srcs;
+          const parts = candidate?.content?.parts || [];
+          const text = parts.filter(p => !p.thought).map(p => p.text || "").join("");
+          if (text) res.write(`data: ${JSON.stringify({ type: "chunk", text })}\n\n`);
+        } catch (e) {}
       }
     }
+
+    res.write(`data: ${JSON.stringify({ type: "done", urlSources: lastUrlSources })}\n\n`);
+    return res.end();
   } catch (err) {
-    writeSse(res, { type: "error", error: err?.message || "Stream interrupted" });
+    if (res.headersSent) {
+      res.write(`data: ${JSON.stringify({ type: "error", error: "Connection interrupted." })}\n\n`);
+      return res.end();
+    }
+    return res.status(503).json({
+      code: "SERVICE_BUSY",
+      resetAt,
+      error: "Could not complete your request right now. Please try again."
+    });
   } finally {
-    res.end();
+    clearTimeout(timeout);
   }
-}
+};
