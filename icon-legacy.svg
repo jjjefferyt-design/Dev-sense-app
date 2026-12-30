@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#061226"/><stop offset="1" stop-color="#040914"/></linearGradient>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3bf0f7"/><stop offset=".5" stop-color="#58abff"/><stop offset="1" stop-color="#a87bff"/></linearGradient>
+ </defs>
+ <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+ <g transform="translate(256 256)">
+  <ellipse rx="188" ry="64" fill="none" stroke="url(#g)" stroke-width="10"/>
+  <ellipse rx="188" ry="64" transform="rotate(60)" fill="none" stroke="url(#g)" stroke-width="10"/>
+  <ellipse rx="188" ry="64" transform="rotate(120)" fill="none" stroke="url(#g)" stroke-width="10"/>
+  <circle r="86" fill="#07152a" stroke="url(#g)" stroke-width="8"/>
+  <circle cx="188" cy="0" r="14" fill="#67f4ff"/>
+  <circle cx="-94" cy="-163" r="13" fill="#8fb8ff"/>
+  <circle cx="-94" cy="163" r="13" fill="#b495ff"/>
+  <text y="32" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="96" font-weight="900" fill="url(#g)" letter-spacing="-6">DS</text>
+ </g>
+</svg>
