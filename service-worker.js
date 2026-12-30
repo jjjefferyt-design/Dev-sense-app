@@ -1,62 +1,42 @@
-const CACHE_NAME = "devsense-v1-2-2";
-const APP_SHELL = [
-  "/",
-  "/index.html",
-  "/styles.css",
-  "/app.js",
-  "/manifest.json",
-  "/icon-default.png",
-  "/icon-192.png",
-  "/icon-minimal.svg",
-  "/manifest-minimal.json"
-];
+const CACHE = "devsense-v1.2";
+const ASSETS = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.json"];
 
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async cache => {
-      // Cache each available file independently so one not-yet-created file
-      // (such as app.js during assembly) cannot cancel the entire install.
-      await Promise.allSettled(APP_SHELL.map(path => cache.add(path)));
-    })
+self.addEventListener("install", e => {
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(ASSETS))
+      .then(() => self.skipWaiting())
+      .catch(() => {})
   );
-  self.skipWaiting();
 });
 
-self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys
-        .filter(key => key.startsWith("devsense-") && key !== CACHE_NAME)
-        .map(key => caches.delete(key))
-    ))
+self.addEventListener("activate", e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener("fetch", event => {
-  const request = event.request;
-  const url = new URL(request.url);
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
-    return;
-  }
-
-  event.respondWith(
-    fetch(request)
-      .then(response => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+  e.respondWith(
+    fetch(req)
+      .then(res => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
-        return response;
+        return res;
       })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") {
-          return (await caches.match("/index.html")) || Response.error();
-        }
-        return Response.error();
-      })
+      .catch(() =>
+        caches.match(req).then(hit =>
+          hit || (req.mode === "navigate" ? caches.match("/index.html") : undefined)
+        )
+      )
   );
 });
