@@ -1,17 +1,17 @@
 {
-  "id": "/",
+  "id": "./",
   "name": "DevSense \u2014 AI Studio & Coach",
   "short_name": "DevSense",
   "description": "Personal AI workspace, App & Game Creation Studio, and Learning Workspace by J and I Studios Incorporation and THE.J Studios.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#040914",
   "theme_color": "#050b16",
   "icons": [
     {
-      "src": "/icon-minimal.svg",
+      "src": "./icon-minimal.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
