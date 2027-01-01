@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050b16">
+<meta name="description" content="DevSense by J and I Studios Incorporation and THE.J Studios — an AI workspace for app creation, game creation, learning, and coding.">
+<meta name="application-name" content="DevSense">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="DevSense — AI Studio & Coach">
+<meta property="og:description" content="Design, learn, debug, and build with DevSense by THE.J Studios.">
+<title>DevSense — THE.J Studios</title>
+<link rel="icon" id="appIconLink" href="./icon-default.png" type="image/png">
+<link rel="apple-touch-icon" href="./icon-default.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="./style.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']],displayMath:[['\\[','\\]'],['$$','$$']],processEscapes:true},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']},startup:{typeset:false,ready:()=>{MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>MathJax.typesetPromise()).catch(()=>{});}}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+
+<div class="tech-background" aria-hidden="true">
+ <div class="tech-grid"></div>
+ <div class="tech-code">
+  <code>// DevSense Core · THE.J Studios
+var traces = DevSenseTraces.debug();
+function initEngine(schema = 3) {
+  var studio = "J and I Studios";
+  var project = "Current workspace";
+  return workspace.initialize();
+}
+// Catch the orbiting nodes
+func _physics_process(delta):
+  var aim = Input.get_vector("L","R","U","D")
+  ball.kick(aim, power, curve)</code>
+  <code class="col-right">// Neural Workspace Pipeline
+var target = workspace.goal;
+if (goalkeeper.predict(ball)) {
+  match.setState("SAVE_CHECK");
+}
+function getOrbitalMotion(t) {
+  var orbits = 3;
+  var velocity = 1.85;
+  return { rx: 136, ry: 46 };
+}</code>
+ </div>
+ <svg class="circuit-svg" viewBox="0 0 1200 800" preserveAspectRatio="none">
+  <defs>
+   <linearGradient id="cGradA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#28e3f0"/><stop offset="1" stop-color="#589cff"/></linearGradient>
+   <linearGradient id="cGradB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9e7bff"/><stop offset="1" stop-color="#36e5ef"/></linearGradient>
+  </defs>
+  <path class="trace" d="M0 95 H110 L150 135 H245 V195 H310"/>
+  <path class="pulse" d="M0 95 H110 L150 135 H245 V195 H310"/>
+  <path class="trace" d="M0 220 H85 L120 255 H205 V310 H280"/>
+  <path class="trace-b" d="M0 385 H130 L175 340 H260"/>
+  <path class="pulse-purple" d="M0 385 H130 L175 340 H260"/>
+  <path class="trace" d="M0 555 H95 L145 605 H250 V660 H330"/>
+  <path class="trace" d="M1200 105 H1085 L1040 150 H945 V215 H880"/>
+  <path class="pulse" d="M1200 105 H1085 L1040 150 H945 V215 H880"/>
+  <path class="trace-b" d="M1200 285 H1095 L1045 335 H960 V390 H895"/>
+  <path class="pulse-purple" d="M1200 285 H1095 L1045 335 H960 V390 H895"/>
+  <path class="trace" d="M1200 475 H1065 L1020 430 H935"/>
+  <path class="trace" d="M1200 625 H1090 L1035 680 H925 V730 H850"/>
+  <path class="trace-thin" d="M260 0 V55 L295 90 H410 M890 0 V60 L850 100 H740 M270 800 V740 L315 695 H430 M940 800 V735 L895 690 H810"/>
+  <rect class="chip-pad" x="233" y="183" width="24" height="24" rx="5"/>
+  <rect class="chip-pad" x="933" y="203" width="24" height="24" rx="5"/>
+  <rect class="chip-pad" x="193" y="298" width="24" height="24" rx="5"/>
+  <rect class="chip-pad" x="948" y="378" width="24" height="24" rx="5"/>
+  <circle class="node" cx="150" cy="135" r="3.5"/><circle class="node" cx="310" cy="195" r="4"/>
+  <circle class="node-purple" cx="175" cy="340" r="4"/><circle class="node" cx="280" cy="310" r="3.5"/>
+  <circle class="node" cx="330" cy="660" r="3.5"/><circle class="node" cx="880" cy="215" r="4"/>
+  <circle class="node-purple" cx="895" cy="390" r="4"/><circle class="node" cx="850" cy="730" r="3.5"/>
+ </svg>
+ <div class="circuit-glow glow-a"></div>
+ <div class="circuit-glow glow-b"></div>
+ <div class="circuit-glow glow-c"></div>
+</div>
+
+<section id="welcomeScreen" class="screen welcome-screen">
+ <div class="center-card">
+  <div class="atom-wrap">
+   <svg viewBox="0 0 320 320">
+    <defs>
+     <linearGradient id="atomGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3bf0f7"/><stop offset=".5" stop-color="#58abff"/><stop offset="1" stop-color="#a87bff"/></linearGradient>
+     <radialGradient id="sphereGrad" cx="32%" cy="28%" r="70%"><stop offset="0" stop-color="#e5fcff"/><stop offset=".45" stop-color="#4ce8ff"/><stop offset="1" stop-color="#6c5cff"/></radialGradient>
+     <radialGradient id="coreHalo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3bf0f7"/><stop offset=".6" stop-color="#5b7bff"/><stop offset="1" stop-color="transparent"/></radialGradient>
+    </defs>
+    <circle class="atom-core-halo" cx="160" cy="160" r="88"/>
+    <g class="orbit-ring-spin"><circle class="orbit-dash" cx="160" cy="160" r="142"/></g>
+    <g>
+     <path class="orbit-glow" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <path class="orbit" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <circle class="atom-node" r="6.5"><animateMotion dur="5.2s" repeatCount="indefinite" path="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/></circle>
+     <circle class="atom-node" r="4.5"><animateMotion dur="5.2s" begin="-2.6s" repeatCount="indefinite" path="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/></circle>
+    </g>
+    <g transform="rotate(60 160 160)">
+     <path class="orbit-glow" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <path class="orbit" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <circle class="atom-node" r="6"><animateMotion dur="6.4s" begin="-1.4s" repeatCount="indefinite" path="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/></circle>
+    </g>
+    <g transform="rotate(120 160 160)">
+     <path class="orbit-glow" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <path class="orbit" d="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/>
+     <circle class="atom-node" r="6"><animateMotion dur="7.2s" begin="-3.8s" repeatCount="indefinite" path="M 24 160 A 136 46 0 1 0 296 160 A 136 46 0 1 0 24 160 Z"/></circle>
+    </g>
+    <circle class="atom-center" cx="160" cy="160" r="54"/>
+    <text class="ds-glyph" x="160" y="182" text-anchor="middle">DS</text>
+   </svg>
+  </div>
+
+  <div class="brand-label">J AND I STUDIOS INCORPORATION · THE.J STUDIOS</div>
+  <h1>DevSense</h1>
+  <div class="tagline"><span class="chip-ico">⌘</span> AI GAME DEV COACH</div>
+  <p class="hero-lead">Your space to design, understand, and build games.</p>
+  <p class="description">From your first concept to working mechanics—with a Gemini-powered AI workspace, voice input &amp; playback, persistent chat history, and your project toolkit.</p>
+
+  <div class="action-list">
+   <button type="button" class="btn primary" id="getStarted">Get Started</button>
+   <button type="button" class="link-btn" id="browseTemplates">Browse Templates</button>
+   <button type="button" class="link-btn" id="resumeProject">Resume Project</button>
+  </div>
+  <div class="powered">Powered by J and I Studios Incorporation · THE.J Studios</div>
+ </div>
+</section>
+
+<section id="profileScreen" class="screen profile-screen hidden">
+ <div class="profile-card">
+  <div class="profile-icon">♙</div>
+  <h2>Creator Profile</h2>
+  <p class="sub">Set up your creator profile before entering your workspace. Your experience level helps the Game-Dev Coach tailor code and explanations.</p>
+  <div class="field"><label for="creatorName">Creator name</label><input id="creatorName" maxlength="40" placeholder="Enter your name"></div>
+  <div class="field"><label for="skillLevel">Development experience</label><select id="skillLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+  <div class="profile-actions">
+   <button type="button" class="btn primary" id="saveProfile">Save Profile &amp; Enter Workspace</button>
+   <button type="button" class="btn" id="backToWelcome">Back</button>
+  </div>
+  <div class="profile-note">Your profile and chats are saved locally in this browser.</div>
+ </div>
+</section>
+
+<section id="workspaceScreen" class="screen hidden">
+ <header class="topbar">
+  <button type="button" class="brand-home" id="brandHome" title="Return to DevSense home">
+   <span class="mini-atom" aria-hidden="true"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="17" ry="6"/><ellipse cx="20" cy="20" rx="17" ry="6" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="6" transform="rotate(120 20 20)"/><circle cx="20" cy="20" r="3.4"/><text x="20" y="23" text-anchor="middle" font-size="8.5" font-weight="900" fill="#f4fbff" stroke="none">DS</text></svg></span>
+   <span><span class="brand-name">DevSense</span><br><span class="brand-caption">by THE.J Studios</span></span>
+  </button>
+  <div class="header-actions">
+   <button type="button" class="small-btn hidden" id="backWorkspace">← Workspace</button>
+   <button type="button" class="profile-chip" id="editProfile" title="Edit creator profile"><span class="profile-dot"></span><span class="name-txt" id="profileLabel">Creator</span></button>
+   <span class="net-badge online" id="netBadge"><span class="net-dot"></span><span class="net-txt">Online</span></span>
+   <button type="button" class="icon-btn" id="settingsGearBtn" title="Settings" aria-label="Settings">⚙</button>
+   <button type="button" class="icon-btn" id="themeButton" title="Cycle light, dark and black themes" aria-label="Change theme">☼</button>
+  </div>
+ </header>
+
+ <main class="workspace dashboard-mode" id="workspaceMain">
+  <section class="workspace-intro">
+   <div>
+    <h2 id="welcomeTitle">Welcome to DevSense</h2>
+    <p>Choose a studio zone. <strong>Game-Dev Coach</strong> and <strong>AI Chat Zone</strong> work as separate AI assistants with voice support, file attachments, and collapsible chat history.</p>
+   </div>
+   <button type="button" class="api-pill ready" id="dashApiPill" title="Open AI Connection & Settings">
+    <span class="dot"></span>
+    <span id="dashApiText">DevSense Cloud AI Ready</span>
+   </button>
+  </section>
+
+  <nav class="nav-grid" aria-label="Main workspace">
+   <button type="button" class="nav-card active" data-zone="coach"><span class="nav-icon">⌘</span><strong>Game-Dev Coach</strong><small>Project-aware AI for code, mechanics &amp; debugging</small></button>
+   <button type="button" class="nav-card" data-zone="ai"><span class="nav-icon">✦</span><strong>AI Chat Zone</strong><small>Everyday AI chat, study help &amp; brainstorming</small></button>
+   <button type="button" class="nav-card" data-zone="app-studio"><span class="nav-icon">▣</span><strong>App Creation Studio</strong><small>Blueprint and plan apps before coding</small></button>
+   <button type="button" class="nav-card" data-zone="game-studio"><span class="nav-icon">🎮</span><strong>Game Creation Studio</strong><small>Blueprint mechanics, scenes, and gameplay</small></button>
+   <button type="button" class="nav-card" data-zone="workflows"><span class="nav-icon">☷</span><strong>Workflow Designer</strong><small>Save repeatable project checklists</small></button>
+   <button type="button" class="nav-card" data-zone="icon-shop"><span class="nav-icon">◈</span><strong>Icon Shop</strong><small>Choose free cosmetic app icons</small></button>
+   <button type="button" class="nav-card" data-zone="projects"><span class="nav-icon">▣</span><strong>Projects</strong><small>Game projects, notes and architecture plans</small></button>
+   <button type="button" class="nav-card" data-zone="knowledge"><span class="nav-icon">▤</span><strong>Knowledge Base</strong><small>Saved scripts, bug fixes and lessons</small></button>
+   <button type="button" class="nav-card" data-zone="progress"><span class="nav-icon">◷</span><strong>Progress</strong><small>Milestones and completion tracking</small></button>
+   <button type="button" class="nav-card" data-zone="settings"><span class="nav-icon">⚙</span><strong>Settings &amp; Data</strong><small>Voice, theme, AI model and backups</small></button>
+  </nav>
+
+  <section class="dashboard-tools" aria-label="Usage and support">
+   <article class="usage-card">
+    <div class="usage-head"><div><strong>Gemini API usage</strong><small id="usageCaption">Estimated DevSense requests today</small></div><strong id="usageCount">0 requests</strong></div>
+    <div class="usage-track"><span id="usageFill" style="width:0%"></span></div>
+    <div class="usage-foot"><span id="usagePercent">0% of the app's planning allowance</span><span id="usageReset">Daily reset time is estimated</span></div>
+    <p class="usage-disclaimer">This is a local DevSense usage estimate, not Google's live quota meter. Google controls the actual model quota.</p>
+   </article>
+   <article class="support-card"><div><strong>Daily streak</strong><p>Active days: <b id="streakValue">1 day</b></p></div></article>
+   <article class="support-card">
+    <div><strong>Suggestions &amp; Complaints</strong><p>Share an idea, report a bug, or tell us if DevSense is slow.</p></div>
+    <div class="support-actions"><a class="small-btn" href="mailto:jjjefferyt@gmail.com?subject=DevSense%20Feedback">✉ Email the developer</a><button class="small-btn" type="button" id="feedbackCopy">Copy feedback template</button></div>
+   </article>
+  </section>
+
+  <section class="content-panel" id="zoneContent" aria-live="polite"></section>
+  <div class="footer-note">DevSense · J and I Studios Incorporation · THE.J Studios</div>
+ </main>
+</section>
+
+<div class="scroll-tools hidden" id="scrollTools">
+ <button type="button" id="goTop" title="Go to top">↑</button>
+ <button type="button" id="goBottom" title="Go to bottom">↓</button>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+
+
+<div id="previewModal" class="preview-modal hidden" role="dialog" aria-modal="true" aria-label="HTML live preview">
+ <div class="preview-dialog">
+  <div class="preview-head"><strong>DevSense Live HTML Preview</strong><div class="preview-actions"><button type="button" class="small-btn" id="previewDownloadBtn">Download HTML</button><button type="button" class="small-btn danger" id="previewCloseBtn">Close</button></div></div>
+  <iframe id="previewFrame" class="preview-frame" title="Generated HTML preview" sandbox="allow-scripts" referrerpolicy="no-referrer" src="about:blank"></iframe>
+ </div>
+</div>
+
+</body>
+</html>
